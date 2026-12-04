@@ -48,7 +48,7 @@ Local, macOS, Node 22.23.1, pnpm 10.18.3, `PW_CHANNEL=chrome` (installed Chrome 
 | ----------- | ------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | F1          | FIXED                                       | UNIT-014, UNIT-250, reproduction | Replacement is two renames, not atomic; Windows junction behavior of the new tests is checked only if CI runs them there |
 | F2          | FIXED in the artifact                       | MANUAL-002, E2E-252              | PRODUCTION HTTP NOT RUN until merged and deployed                                                                        |
-| F3          | FIXED in the artifact                       | UNIT-252, MANUAL-002             | PRODUCTION HTTP NOT RUN; PREVIEW HTTP NOT RUN                                                                            |
+| F3          | FIXED in the artifact                       | UNIT-252, MANUAL-002             | PRODUCTION HTTP NOT RUN (preview HTTP PASS)                                                                              |
 | F4          | FIXED in the artifact                       | E2E-253, MANUAL-002              | As above; the site has no localized guide to check                                                                       |
 | F5          | FIXED                                       | MANUAL-001                       | None                                                                                                                     |
 | F6          | DOCUMENTED LIMITATION                       | UNIT-254, UNIT-255               | Internal names stay importable                                                                                           |
@@ -56,11 +56,12 @@ Local, macOS, Node 22.23.1, pnpm 10.18.3, `PW_CHANNEL=chrome` (installed Chrome 
 | F8          | UPSTREAM LIMITATION / DOCUMENTED LIMITATION | MANUAL-006                       | Live SSR status was not re-reproduced; the build race stays detected, not prevented                                      |
 | F9          | FIXED                                       | MANUAL-007                       | Dated historical notes remain, labelled as history                                                                       |
 | F10         | FIXED                                       | E2E-250, E2E-251                 | 200%/400% zoom approximated by equivalent CSS widths                                                                     |
-| Extended CI | FIXED locally                               | UNIT-253, MANUAL-004             | Hosted run pending; Angular 22.2+ not verified (upstream)                                                                |
+| Extended CI | FIXED                                       | UNIT-253, MANUAL-004             | Angular 22.2+ not verified (upstream)                                                                                    |
 
 ## Remaining limitations
 
 - VoiceOver/Safari and NVDA/Windows: NOT RUN.
-- Production and preview HTTP verification: NOT RUN; the deploy steps run from `main` after merge.
-- Hosted CI and extended CI: see the pull request.
+- Production HTTP verification: NOT RUN; the new deploy steps run from `main` after merge.
+- Hosted CI and extended CI on pull request 52: all 14 checks passed, including Linux Firefox/WebKit (349), both Windows jobs and the four adoption proofs.
+- PREVIEW HTTP PASS: `node scripts/site-check.ts --env=preview --url=https://1590484a.doq-site-75j.pages.dev` against the preview of the first pull request commit (45 pages), run by hand.
 - Angular 22 with Zone.js and Angular 22.2+: not verified.
