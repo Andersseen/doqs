@@ -17,14 +17,11 @@ import { doqReservedSegments, getDoqCatalogs, normalizeDoqPathsFull } from '@doq
  * Locale-prefixed routes are listed first: on a root-mounted tree `/es/getting-started` must never be
  * readable as the slug `es/getting-started`.
  */
-export function doqRoutes(config: Pick<DoqConfig, 'basePath' | 'routeParam' | 'versioning'> = {}): Routes {
+export function doqRoutes(config: Partial<Pick<DoqConfig, 'basePath' | 'contentDirectory' | 'routeParam' | 'versioning' | 'i18n' | 'unmatched'>> = {}): Routes {
   const routeParam = config.routeParam ?? 'slug';
-  // `unmatched` and `i18n` are read from the same configuration object (`doqRoutes(doqConfig)`); the
-  // parameter type stays as in 0.7 so the public signature is unchanged.
-  const extended = config as Pick<DoqConfig, 'basePath' | 'routeParam' | 'versioning' | 'i18n' | 'unmatched'>;
-  const paths = normalizeDoqPathsFull({ contentDirectory: 'docs', ...extended });
+  const paths = normalizeDoqPathsFull({ ...config, contentDirectory: config.contentDirectory ?? 'docs' });
   const matchesPrefix = (segments: UrlSegment[], prefix: readonly string[]) => prefix.every((part, index) => segments[index]?.path === part);
-  const continues = extended.unmatched === 'continue';
+  const continues = config.unmatched === 'continue';
   const reserved = doqReservedSegments(paths.i18n, paths.versioning);
   /**
    * `unmatched: 'continue'`: claim a URL only when this exact catalog has a document for its slug, read

@@ -130,7 +130,7 @@ def test_contract_103_pagefind_indexes_authored_guides_at_their_canonical_routes
     ]
     for site, url, title in expected:
         pages = _fragments(site)
-        found = [page for page in pages if page["url"].rstrip("/") == url]
+        found = [page for page in pages if page["url"].removesuffix(".html").rstrip("/") == url]
         assert found, f"{url} is not indexed"
         assert found[0]["meta"]["title"].startswith(title)
         assert not any("_partials" in page["url"] or "doq-content.json" in page["url"] for page in pages)

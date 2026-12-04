@@ -171,7 +171,9 @@ test.describe('E2E-100 the official site documents Doqs with Doqs', () => {
       'reference/public-api',
     ];
     for (const slug of ['', ...sitemap]) {
-      await page.goto(`${docs}/${slug}`);
+      // Prerendered HTML satisfies the assertions below at once: wait for the lazy chunks too, so hydration really runs
+      // and the next navigation does not abort them.
+      await page.goto(`${docs}/${slug}`, { waitUntil: 'networkidle' });
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       // LANDMARK-01: Doqs owns the main landmark; every documentation view has exactly one and none nests.
       await expect(page.getByRole('main')).toHaveCount(1);

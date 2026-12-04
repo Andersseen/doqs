@@ -1,6 +1,6 @@
 {
   "$comment": "Stability tier of every export of the packed package. Enforced by packages/doq/test/unit/public-api-stability.spec.ts against public-api.report.json. stable: SemVer-covered at 1.0. advanced: supported and documented, may gain members. internal: exported only because Doqs entries or tests need it; no guarantee. deprecated: still works, scheduled for removal only in a major after 1.0.",
-  "version": "0.13.0",
+  "version": "0.16.0",
   "importPaths": {
     "@doqs/analog": "Angular UI and routing; also re-exports everything from /config",
     "@doqs/analog/config": "Preferred for configuration-only imports (defineDoqConfig, provideDoq, doqPrerenderRoutes, types); no UI components",
@@ -129,5 +129,14 @@
     "sortDoqDocuments",
     "splitDoqInlineDemos",
     "validateDoqPlaygrounds"
+  ],
+  "acceptedSignatureChanges": [
+    {
+      "entry": ".",
+      "name": "doqRoutes",
+      "was": "declare function doqRoutes(config?: Pick<DoqConfig, 'basePath' | 'routeParam' | 'versioning'>): Routes;",
+      "now": "declare function doqRoutes(config?: Partial<Pick<DoqConfig, 'basePath' | 'contentDirectory' | 'routeParam' | 'versioning' | 'i18n' | 'unmatched'>>): Routes;",
+      "reason": "0.16 widening only: every argument of the old type is assignable to the new one (pnpm verify:types compiles both)."
+    }
   ]
 }

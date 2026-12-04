@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Page not found — Doqs</title>
+    <meta name="description" content="This page does not exist on the Doqs website." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root { --bg: #fffaf7; --fg: #1f1a17; --accent: #a8431a; }
+      @media (prefers-color-scheme: dark) { :root:not(.light) { --bg: #17120f; --fg: #f5ede8; --accent: #ffa077; } }
+      :root.dark { --bg: #17120f; --fg: #f5ede8; --accent: #ffa077; color-scheme: dark; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, sans-serif; }
+      main { max-width: 34rem; margin: 0 auto; padding: 4rem 1.25rem; overflow-wrap: anywhere; }
+      a { color: var(--accent); }
+      a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+      li { padding: 0.35rem 0; }
+    </style>
+    <script>
+      try {
+        var stored = localStorage.getItem('doqs-theme');
+        if (stored === 'dark' || stored === 'light') document.documentElement.classList.add(stored);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>There is nothing at this address. The page may have moved, or the link may be wrong.</p>
+      <ul>
+        <li><a href="/docs">Documentation</a></li>
+        <li><a href="/docs/getting-started">Getting started</a></li>
+        <li><a href="/examples">Examples</a></li>
+        <li><a href="/">Doqs home</a></li>
+      </ul>
+    </main>
+  </body>
+</html>

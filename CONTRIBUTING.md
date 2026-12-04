@@ -84,7 +84,9 @@ Adapt a test to an engine only for a real platform limit and say why in the test
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm docs:check`                     | Prerendered output: heading ids equal a sequential render, unique ids, TOC fragments, same-site links and fragments, canonicals, a route for every Markdown file |
 | `pnpm verify:determinism [--control]` | Repeated clean builds of a stress consumer agree on every heading id; `--control` removes `doqDeterministicMarkdown()` and must be detected                      |
-| `pnpm verify:compat --angular=21\|22` | The packed tarball on Angular 21.2 / Angular 22.2 + TypeScript 6 (strict peers, no Zone.js): build, `doq-api`, search, `docs:check`, `e2e/compat.spec.ts`        |
+| `pnpm verify:compat --angular=21\|22` | The packed tarball on Angular 21.2 / Angular 22.1 + TypeScript 6 (strict peers, no Zone.js): build, `doq-api`, search, `docs:check`, `e2e/compat.spec.ts`        |
+| `pnpm verify:site`                    | The built official site on Cloudflare Pages' local runtime: 200/404, sitemap, canonicals, social tags                                                            |
+| `pnpm verify:types`                   | The packed `doqRoutes()` types and the upgrade from the previous release, TypeScript 5.9 and 6.0 (needs the network)                                             |
 | `pnpm perf:check`                     | Size budgets in `perf-budgets.json` (first-loaded JS, total JS, CSS, search index, pages). Raise one only in a PR that explains why                              |
 | `pnpm perf:scale [--check]`           | Generated 20/200/1000-document fixtures: build, bytes, median navigation latency; `--check` guards the per-document JavaScript growth                            |
 

@@ -38,7 +38,7 @@ Search needs no backend. Pagefind builds a static index from the prerendered HTM
 
 :::
 
-`doq-search index <siteDir>` removes any previous bundle, indexes only the article content Doqs marks with `data-pagefind-body` and fails with a clear message if the site was not prerendered or Pagefind is missing. Your landing page, header, sidebar and demos are not indexed.
+`doq-search index <siteDir>` replaces its own previous bundle (never other files; a failed run keeps the old index), indexes only the article content Doqs marks with `data-pagefind-body` and fails with a clear message if the site was not prerendered or Pagefind is missing. Your landing page, header, sidebar and demos are not indexed.
 
 ## What readers get
 

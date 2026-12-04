@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRobots, buildSitemap, canonicalUrl, installCommand, navItems, normalizeOrigin, originHeadTags, pageMeta, site, siteLinks } from './site-config.ts';
+import { buildRobots, buildSitemap, canonicalUrl, installCommand, navItems, normalizeOrigin, originHeadTags, pageMeta, productionOrigin, resolveSiteEnvironment, site, siteLinks } from './site-config.ts';
 
 describe('UNIT-025 canonical origin and crawler files', () => {
   it('accepts only a plain https origin (http for localhost) and strips any path', () => {
@@ -59,5 +59,19 @@ describe('site navigation and page metadata', () => {
   it('lists the site routes and the documentation routes in the sitemap', () => {
     const sitemap = buildSitemap('https://docs.example.com', [...site.routes, '/docs']);
     for (const path of ['/', '/examples', '/docs']) expect(sitemap).toContain(`<loc>${canonicalUrl('https://docs.example.com', path)}</loc>`);
+  });
+});
+
+describe('UNIT-252 production and preview builds', () => {
+  it('always has an origin in production and never in a preview', () => {
+    expect(resolveSiteEnvironment({})).toEqual({ preview: false, origin: productionOrigin });
+    expect(resolveSiteEnvironment({ DOQ_SITE_ENV: 'production', DOQ_SITE_ORIGIN: '' })).toEqual({ preview: false, origin: 'https://doqs.andersseen.dev' });
+    expect(resolveSiteEnvironment({ DOQ_SITE_ORIGIN: 'https://fork.example/' }).origin).toBe('https://fork.example');
+    expect(resolveSiteEnvironment({ DOQ_SITE_ENV: 'preview', DOQ_SITE_ORIGIN: productionOrigin })).toEqual({ preview: true, origin: undefined });
+  });
+
+  it('fails instead of silently dropping the SEO output', () => {
+    expect(() => resolveSiteEnvironment({ DOQ_SITE_ORIGIN: 'nonsense' })).toThrow(/https origin/);
+    expect(() => resolveSiteEnvironment({ DOQ_SITE_ENV: 'prod' })).toThrow(/production.*preview/);
   });
 });

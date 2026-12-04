@@ -77,7 +77,8 @@ export async function measureSite(publicDir: string, samplePage: string): Promis
       (a, b) => a + b,
       0,
     ),
-    staticPages: files.filter((file) => file.endsWith('/index.html')).length,
+    // Both prerender layouts (route/index.html and route.html); 404.html is a host fallback, not a page.
+    staticPages: files.filter((file) => file.endsWith('.html') && !/[\\/](404|200)\.html$/.test(file)).length,
     files: files.length,
   };
 }

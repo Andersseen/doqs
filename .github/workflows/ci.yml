@@ -77,7 +77,7 @@ jobs:
       - run: pnpm verify:portable
       - run: pnpm api:check
       - run: pnpm content:check
-      - run: pnpm exec vitest run -c vitest.unit.config.ts packages/doq/test/unit/cli.spec.ts packages/doq/test/unit/content.spec.ts packages/doq/test/unit/api-reference.spec.ts packages/doq/test/unit/portability.spec.ts
+      - run: pnpm exec vitest run -c vitest.unit.config.ts packages/doq/test/unit/cli.spec.ts packages/doq/test/unit/content.spec.ts packages/doq/test/unit/api-reference.spec.ts packages/doq/test/unit/portability.spec.ts packages/doq/test/unit/search-index.spec.ts packages/doq/test/unit/search-index-replace.spec.ts
 
   build:
     name: Production builds and package
@@ -93,8 +93,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
         env:
-          # Optional repository variable: the public origin enables canonical URLs and the sitemap of apps/site.
-          DOQ_SITE_ORIGIN: ${{ vars.DOQ_SITE_ORIGIN }}
+          # The artifact of a push to main is what deploy-site.yml sends to production; a pull request's artifact is only
+          # ever a preview: no canonical, no sitemap, noindex. The production origin is the default in apps/site.
+          DOQ_SITE_ENV: ${{ github.event_name == 'push' && 'production' || 'preview' }}
       - run: pnpm pack:doq
       - run: pnpm verify:package "artifacts/doqs-analog-$(node -p "require('./packages/doq/package.json').version").tgz"
       # The packed declarations against the committed public API report and the last compatible release's baseline.
@@ -102,6 +103,13 @@ jobs:
       # Static integrity of the prerendered output (heading ids vs a sequential render, TOC fragments, links, routes, canonicals)
       # and the measured size budgets (perf-budgets.json).
       - run: pnpm docs:check
+        env:
+          DOQ_SITE_ENV: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      # What the official website must serve: status codes, 404s, sitemap, canonicals and social tags, on the built output
+      # behind Cloudflare Pages' own local runtime.
+      - run: pnpm verify:site
+        env:
+          DOQ_SITE_ENV: ${{ github.event_name == 'push' && 'production' || 'preview' }}
       - run: pnpm perf:check
       - uses: actions/upload-artifact@v7
         with:
@@ -197,6 +205,8 @@ jobs:
           DOQ_CONSUMER_DIR: ${{ runner.temp }}/doq-consumer
       # Bare Analog applications (Angular 21 embedded and docs-first, Angular 22) adopt the tarball through doq doctor / doq init.
       - run: pnpm verify:init
+      # The packed TypeScript contract as a consumer sees it, including the upgrade from the previous release.
+      - run: pnpm verify:types
       - name: Full CDP harness including the tarball-installed consumer
         run: pnpm verify:mvp
         env:

@@ -31,3 +31,10 @@ Use a current supported Windows release and the project's supported Chromium bro
 VoiceOver/Safari: **NOT RUN** until a maintainer records an actual session.
 
 NVDA/Windows: **NOT RUN** until a maintainer records an actual session.
+
+0.16 (2026-12-04): no session was run; the change was made by an agent that cannot hear or observe a screen reader. Automated evidence added in `E2E-254` (search result status text, heading focus after pagination, right-to-left reflow at 320 and 640 CSS px) checks what the browser exposes, not what is announced. This remains a 1.0 blocker.
+
+Next action: a maintainer with macOS runs the VoiceOver steps above on the official site (`/docs/getting-started`, `/docs/guides/interactive-playgrounds`) and fills this table; repeat with NVDA on Windows.
+
+| Date | OS  | Browser | Assistive technology | Route | Action | Announcement observed | Result |
+| ---- | --- | ------- | -------------------- | ----- | ------ | --------------------- | ------ |

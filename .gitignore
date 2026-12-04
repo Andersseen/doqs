@@ -24,3 +24,4 @@ coverage/
 
 # API reference generator test projects
 packages/doq/test/.work/
+.wrangler/

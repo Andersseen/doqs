@@ -50,3 +50,39 @@ test.describe('E2E-010 accessibility smoke', () => {
     });
   }
 });
+
+// What assistive technology is given, checked in a real browser. This is not a screen-reader session.
+test.describe('E2E-254 announcements, focus after navigation and reflow', () => {
+  test('the search status region reports the number of results and the empty state', async ({ page }) => {
+    await page.goto(`${apps.a.url}/docs/overview`);
+    await page.getByRole('button', { name: /^Search/ }).click();
+    const dialog = page.getByRole('dialog');
+    const status = dialog.getByRole('status');
+    await dialog.getByRole('searchbox').fill('lantern cobalt ledger');
+    await expect(status).toHaveText(/^1 result/);
+    await dialog.getByRole('searchbox').fill('zzzqqqxxx');
+    await expect(status).toHaveText(/no results/i);
+  });
+
+  test('following a pagination link moves focus to the new document heading', async ({ page }) => {
+    await page.goto(`${apps.a.url}/docs/overview`);
+    await page.waitForLoadState('networkidle');
+    const next = page.getByRole('navigation', { name: 'Page navigation' }).getByRole('link').last();
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).not.toHaveURL(/overview$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  });
+
+  for (const width of [320, 640]) {
+    test(`a right-to-left document reflows at ${width}px (400% and 200% of 1280px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(`${apps.a.url}/ar/docs/guides/localization`);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      ).toBeLessThanOrEqual(0);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    });
+  }
+});

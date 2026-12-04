@@ -5,12 +5,19 @@ group: Reference
 order: 30
 ---
 
+## Upgrading to 0.16
+
+- `doq-search` no longer deletes its output directory. If a bundle from 0.15 or earlier survives between your builds, run once with `--migrate-legacy`. A directory with other files in it is refused: move them out.
+- The parent of the site directory must be writable (the index is staged there).
+- `doqRoutes()` accepts `unmatched`, `i18n` and `contentDirectory` literals; no change is needed to existing calls.
+- Angular 22: this repository verifies 22.1. A fresh strict-peer install with `@angular/build` 22.2 or later currently fails on an upstream `@emnapi` prerelease pin that does not involve Doqs.
+
 ## Verified environments
 
 | Environment | Evidence |
 | --- | --- |
 | Angular 21.2, TypeScript 5.9, Analog 2.9 | Unit, component, contract, end-to-end and tarball-consumer suites |
-| Angular 22.2, TypeScript 6.0, Analog 2.9 | A focused smoke suite against the packed tarball: strict peers, `doq-api check`, `doq-search`, prerender, hydration, navigation, search, versions |
+| Angular 22.1, TypeScript 6.0, Analog 2.9 | A focused smoke suite against the packed tarball: strict peers, `doq-api check`, `doq-search`, prerender, hydration, navigation, search, versions |
 | Zoneless Angular | Both environments run without Zone.js |
 | Zone.js (Angular 21) | The embedded consumer with `zone.js` and `provideZoneChangeDetection()`: routing, playground inputs and outputs, search, versions, hydration |
 | Real sites | Angular Movement and Volt UI, built with Doqs pages at their original URLs (disposable clones, Angular 22, zoneless) |

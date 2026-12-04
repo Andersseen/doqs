@@ -30,7 +30,7 @@ This README is deliberately short. The guides live in the official documentation
 | `pagefind` (search only, optional) | `^1.5.0` |
 | `typescript` (API generation only, optional) | `^5.5.0 \|\| ^6.0.0` |
 
-Verified: Angular 21.2 with TypeScript 5.9 and Angular 22.2 with TypeScript 6.0, both with Analog 2.9.2 and zoneless change detection. Production documentation pages hydrate their prerendered DOM in place; packed initialized consumers pass direct loads, navigation and Back/Forward on Angular 21 embedded, Angular 21 docs-first and Angular 22 embedded. `doq doctor --build` also detects a build whose scripts need the Angular JIT compiler, an intermittent upstream Analog build race described in the changelog. Zone.js: an Angular 21 application with `zone.js` and `provideZoneChangeDetection()` passes the consumer journey (not tested on Angular 22). Focused Linux Firefox/WebKit and Windows Chromium browser journeys pass in hosted CI (spec 0021). Screen-reader output and WCAG conformance are not verified. Peer ranges are not widened without testing; `doq doctor` checks the versions installed in your project against them.
+Verified: Angular 21.2 with TypeScript 5.9 and Angular 22.1 with TypeScript 6.0 (22.2 and later: see below), both with Analog 2.9.2 and zoneless change detection. Production documentation pages hydrate their prerendered DOM in place; packed initialized consumers pass direct loads, navigation and Back/Forward on Angular 21 embedded, Angular 21 docs-first and Angular 22 embedded. `doq doctor --build` also detects a build whose scripts need the Angular JIT compiler, an intermittent upstream Analog build race described in the changelog. Angular 22.2+: a fresh strict-peer install currently fails on an upstream `@emnapi` prerelease pin in Angular's toolchain, so those versions are not verified here. Zone.js: an Angular 21 application with `zone.js` and `provideZoneChangeDetection()` passes the consumer journey (not tested on Angular 22). Focused Linux Firefox/WebKit and Windows Chromium browser journeys pass in hosted CI (spec 0021). Screen-reader output and WCAG conformance are not verified. Peer ranges are not widened without testing; `doq doctor` checks the versions installed in your project against them.
 
 ## Installation
 
@@ -124,13 +124,19 @@ See the guide _Adopting Doqs in an existing library site_ in the official docume
 | Binary | Purpose |
 | --- | --- |
 | `doq` | `doq init` scaffolds; `doq doctor` diagnoses the integration (`--json`, `--build`, `--strict`) |
-| `doq-search` | `doq-search index <siteDir>` indexes prerendered output with Pagefind (after the build) |
+| `doq-search` | `doq-search index <siteDir> [--output <dir>] [--migrate-legacy]` indexes prerendered output with Pagefind (after the build); see _Search index safety_ below |
 | `doq` (content) | `doq content generate`, `check` and `watch` resolve `::source{}`, `::include{}` and `[[api:Name]]` in authored pages into ordinary Markdown |
 | `doq-api` | `doq-api generate` and `doq-api check` write and verify reference pages from a public TypeScript API |
 
+## Search index safety
+
+`doq-search` (and `indexDoqSearch`) builds the new index in a private staging directory next to the site directory and moves it into place only after it validates, so a failed run keeps the previous index. It replaces an existing output directory only when it is empty or every file in it is listed, unchanged, in the `.doq-search.json` manifest an earlier run wrote. Anything else — your own files, edited or added files, symbolic links — stops the run with nothing modified. The swap is two renames, not an atomic operation.
+
+Upgrading from 0.15 or earlier without cleaning the output: the old bundle has no manifest, so run once with `--migrate-legacy` (programmatically `migrateLegacy: true`). It only accepts a directory that contains nothing but Pagefind's own files. Builds that empty the output directory first need no change.
+
 ## Public package surface
 
-`@doqs/analog` (browser and server), `@doqs/analog/config` (configuration only, the preferred import for it), the Node-only `@doqs/analog/vite`, `@doqs/analog/search-index`, `@doqs/analog/api-reference` and `@doqs/analog/content`, and `@doqs/analog/styles.css`. The exports, their intended stability and the compatibility policy are on the [Public API](https://github.com/Andersseen/doqs/blob/main/apps/site/src/content/docs/reference/public-api.md) page and in [docs/roadmap/1.0-readiness.md](https://github.com/Andersseen/doqs/blob/main/docs/roadmap/1.0-readiness.md). CSS tokens are the `--host-docs-*` custom properties.
+`@doqs/analog` (browser and server), `@doqs/analog/config` (configuration only, the preferred import for it), the Node-only `@doqs/analog/vite`, `@doqs/analog/search-index`, `@doqs/analog/api-reference` and `@doqs/analog/content`, and `@doqs/analog/styles.css`. Some names are importable only because Doqs's own entry points need them; importable does not mean supported. The exports, their intended stability and the compatibility policy are on the [Public API](https://github.com/Andersseen/doqs/blob/main/apps/site/src/content/docs/reference/public-api.md) page and in [docs/roadmap/1.0-readiness.md](https://github.com/Andersseen/doqs/blob/main/docs/roadmap/1.0-readiness.md). CSS tokens are the `--host-docs-*` custom properties.
 
 ## Links
 
