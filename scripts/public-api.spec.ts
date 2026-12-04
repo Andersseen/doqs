@@ -85,3 +85,19 @@ describe('UNIT-081 compatibility against a baseline (negative controls)', () => 
     ).toEqual([expect.stringContaining('changed from class to interface')]);
   });
 });
+
+describe('UNIT-255 accepted signature changes are exact', () => {
+  const entry = (text: string): ApiReport => ({
+    version: '1',
+    files: [],
+    bin: {},
+    entries: { '.': { f: { kind: 'function', text } } },
+  });
+  const accepted = [{ entry: '.', name: 'f', was: 'old', now: 'wider', reason: 'r' }];
+
+  it('allows the recorded pair and nothing else', () => {
+    expect(compareWithBaseline(entry('old'), entry('wider'), accepted)).toEqual([]);
+    expect(compareWithBaseline(entry('old'), entry('other'), accepted)).toHaveLength(1);
+    expect(compareWithBaseline(entry('older'), entry('wider'), accepted)).toHaveLength(1);
+  });
+});

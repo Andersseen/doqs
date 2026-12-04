@@ -7,14 +7,14 @@ order: 1
 
 Doqs adds a documentation region to an Angular application that already uses [Analog](https://analogjs.org). Your header, footer, router, theme and components stay yours; Doqs supplies the Markdown routes, sidebar, table of contents and optional static search.
 
-> [!NOTE]
-> Doqs does not create an Angular project. Start from an Analog application (`npm create analog@latest`), then follow the steps below.
-
 ## Install the packages
 
-Pick your package manager; the command is the same one the [installation page](/docs/installation) lists.
+Run this in your Analog application, with your package manager:
 
 ::demo[install-command]
+
+> [!NOTE]
+> Doqs does not create an Angular project. No Analog application yet? Create one with `npm create analog@latest` first.
 
 ## Quick path
 
@@ -22,7 +22,7 @@ Pick your package manager; the command is the same one the [installation page](/
 
 1. **Install** the packages above in your Analog application.
 
-2. **Scaffold the documentation files** with the CLI that ships in the package. Nothing is overwritten; add `--dry-run` first to preview.
+2. **Scaffold the documentation files** with the CLI that ships in the package. Nothing is overwritten; add `--dry-run` first to preview. The commands here use pnpm; with npm replace `pnpm exec` with `npx` and `pnpm build` with `npm run build`, with Yarn use `yarn exec` and `yarn build`.
 
    ```bash
    pnpm exec doq init --dry-run

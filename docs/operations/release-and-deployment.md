@@ -9,6 +9,33 @@ Two independent pipelines, both started only by a **successful CI run** on `main
 
 Committed code cannot configure npm, Cloudflare or GitHub account settings. Every step marked **[owner]** below must be done by the account owner; until then the workflows skip safely and say so in their job summary. A skipped job is never a published or deployed release.
 
+## Where things stand, and what each state means
+
+These are five different claims. Check the one you need at its source.
+
+| State                      | Evidence                                           |
+| -------------------------- | -------------------------------------------------- |
+| Code merged                | `main`                                             |
+| Package published          | `npm view @doqs/analog version`                    |
+| GitHub Release             | `gh release list`                                  |
+| Website deployed           | "Deploy site" run summary says "Deployed"          |
+| Live HTTP behavior correct | the same run's summary says "PRODUCTION HTTP PASS" |
+
+Checked 2026-12-04: npm `latest` and the newest GitHub Release are `0.15.0`. Dated "Status on …" paragraphs further down are history.
+
+## Website: build environments and verification
+
+| Build                               | `DOQ_SITE_ENV`         | Result                                                                               |
+| ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| Push to `main`, local `pnpm build`  | `production` (default) | canonical and social URLs on `https://doqs.andersseen.dev`, `sitemap.xml`, indexable |
+| Pull request, `deploy:site:preview` | `preview`              | `noindex` on every page, no canonical, no sitemap                                    |
+
+`DOQ_SITE_ORIGIN` overrides the production origin (a fork, or localhost); a value that is not an https origin fails the build. The repository variable of that name is no longer read by CI. Library consumers are unaffected: these are settings of `apps/site` only.
+
+`pnpm verify:site` serves the built output with `wrangler pages dev` and checks status codes, the `404.html` fallback, content types, the sitemap against the prerendered pages, canonicals, social tags and unknown URLs. CI runs it on every build. After a deployment, `deploy-site.yml` runs the same checks against the live URL (production) or the URL Wrangler reports (preview). Those post-deploy steps run from `main`'s workflow file, so a change to them takes effect after merge.
+
+`apps/site` must keep `public/404.html`: without it Cloudflare Pages answers every unknown URL with `index.html` and status 200.
+
 ## Security boundaries
 
 - Pull requests only run `ci.yml` and, when labelled `full-ci`, `ci-extended.yml` (both `contents: read`). No secrets, no `id-token`, no write permission. `ci-extended.yml` (the Firefox/WebKit matrix, also weekly and on demand) is never a release or deploy gate.
@@ -79,9 +106,9 @@ The project is configured in `apps/site/wrangler.jsonc` (`name: doq-site`; chang
 1. Cloudflare dashboard → Workers & Pages → Create → Pages → **Direct Upload** with that project name (or `pnpm --filter site exec wrangler pages project create doq-site --production-branch=main` after `wrangler login`). Do **not** connect the project to Git builds; Wrangler from GitHub Actions is the only deployer.
 2. Note the **Account ID**. Create an **API token** (My Profile → API Tokens → custom) with only _Account → Cloudflare Pages → Edit_. Never use the Global API Key.
 3. GitHub → Settings → Environments → create `cloudflare-pages-production` (restrict to `main`) and `cloudflare-pages-preview`. In each add secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Optional reviewers on the preview environment approve every preview.
-4. Repository variable `DOQ_SITE_ORIGIN` (Settings → Variables) = the public origin, e.g. the `https://<project>.pages.dev` URL once known, or the custom domain later. It turns on canonical URL, `og:url` and `sitemap.xml`; unset, the site builds without them. No domain is hard-coded.
+4. Nothing to configure for the origin: production builds default to `https://doqs.andersseen.dev` (see _build environments_ above).
 5. Merge to `main`; confirm the **Deploy site / production** summary says "Deployed", and open the Pages URL. A summary saying "NOT DEPLOYED" means credentials were missing.
-6. Custom domain: Pages project → Custom domains. Update `DOQ_SITE_ORIGIN` afterwards.
+6. Custom domain: Pages project → Custom domains. A different domain means changing `productionOrigin` in `apps/site/src/lib/site-config.ts`.
 
 Preview deployments use `--branch=<pr-branch>`, which Cloudflare treats as preview (production is `--branch=main` only). The site links to `npmjs.com/package/@doqs/analog`, which resolves only after the first publication: deploy production after the bootstrap.
 

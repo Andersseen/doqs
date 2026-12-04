@@ -1,5 +1,5 @@
 {
-  "version": "0.15.0",
+  "version": "0.16.0",
   "entries": {
     ".": {
       "DOQ_CONFIG": {
@@ -757,7 +757,7 @@
       },
       "doqRoutes": {
         "kind": "function",
-        "text": "declare function doqRoutes(config?: Pick<DoqConfig, 'basePath' | 'routeParam' | 'versioning'>): Routes;"
+        "text": "declare function doqRoutes(config?: Partial<Pick<DoqConfig, 'basePath' | 'contentDirectory' | 'routeParam' | 'versioning' | 'i18n' | 'unmatched'>>): Routes;"
       },
       "parseDoqContent": {
         "kind": "function",
@@ -778,6 +778,7 @@
         "text": "IndexDoqSearchOptions",
         "members": {
           "cwd": "cwd?: string;",
+          "migrateLegacy": "migrateLegacy?: boolean;",
           "outputDir": "outputDir?: string;",
           "siteDir": "siteDir: string;"
         }

@@ -80,8 +80,9 @@ def test_contract_082_pagefind_indexes_exactly_the_documentation_pages(site_offi
     """CONTRACT-082: the index holds the documents at their public URLs; the landing and the docs index are not in it."""
     routes = _routes()
     pages = _fragments(site_official)
-    assert sorted(page["url"] for page in pages) == sorted(route + "/" for route in routes)
-    assert {page["url"].rstrip("/"): page["meta"]["title"] for page in pages} == {r: _title(f) for r, f in routes.items()}
+    # The site emits route.html (served at the slash-less URL); Pagefind records the file, and Doqs maps it back.
+    assert sorted(page["url"] for page in pages) == sorted(route + ".html" for route in routes)
+    assert {page["url"].removesuffix(".html"): page["meta"]["title"] for page in pages} == {r: _title(f) for r, f in routes.items()}
     urls = {page["url"] for page in pages}
     assert "/" not in urls and "/docs/" not in urls
     landing_text = re.sub(r"<[^>]+>", " ", _html(site_official, "/"))
@@ -110,7 +111,7 @@ def test_contract_084_sitemap_lists_the_landing_and_every_document_when_generate
     ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
     locs = [el.text for el in ET.fromstring(body).iter(f"{ns}loc")]
     paths = sorted(re.sub(r"^https?://[^/]+", "", loc) for loc in locs)
-    assert paths == sorted(["/", "/docs", *_routes()])
+    assert paths == sorted(["/", "/examples", "/docs", *_routes()])
 
 
 def test_contract_085_documentation_shows_no_private_paths_or_secrets(site_official):

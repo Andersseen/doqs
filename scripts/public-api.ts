@@ -208,8 +208,21 @@ async function readTarball(tarball: string): Promise<ApiReport> {
 
 const isOptionalMember = (text: string) => /^(readonly )?[^:(<]*\?[:(<]/.test(text) || /^[^:(]*\?:/.test(text);
 
+/** A reviewed, backward-compatible signature change: only this exact old → new text is accepted. */
+export interface AcceptedChange {
+  entry: string;
+  name: string;
+  was: string;
+  now: string;
+  reason: string;
+}
+
 /** Breaking differences between a baseline (older) and the current report. */
-export function compareWithBaseline(baseline: ApiReport, current: ApiReport): string[] {
+export function compareWithBaseline(
+  baseline: ApiReport,
+  current: ApiReport,
+  accepted: readonly AcceptedChange[] = [],
+): string[] {
   const problems: string[] = [];
   for (const [entry, declarations] of Object.entries(baseline.entries)) {
     const now = current.entries[entry];
@@ -234,7 +247,10 @@ export function compareWithBaseline(baseline: ApiReport, current: ApiReport): st
           for (const [member, text] of Object.entries(next.members))
             if (old.members[member] === undefined && !isOptionalMember(text))
               problems.push(`${entry}: ${name}.${member} is a new required member (${text})`);
-      } else if (old.text !== next.text)
+      } else if (
+        old.text !== next.text &&
+        !accepted.some((c) => c.entry === entry && c.name === name && c.was === old.text && c.now === next.text)
+      )
         problems.push(`${entry}: "${name}" changed\n    was: ${old.text}\n    now: ${next.text}`);
     }
   }
@@ -281,8 +297,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       );
     }
     const baseline = JSON.parse(await readFile(baselinePath, 'utf8')) as ApiReport;
+    const { acceptedSignatureChanges } = JSON.parse(
+      await readFile(resolve(repo, 'packages/doq/public-api.stability.json'), 'utf8'),
+    ) as { acceptedSignatureChanges?: AcceptedChange[] };
     failures.push(
-      ...compareWithBaseline(baseline, current).map((problem) => `incompatible with ${baseline.version}: ${problem}`),
+      ...compareWithBaseline(baseline, current, acceptedSignatureChanges).map(
+        (problem) => `incompatible with ${baseline.version}: ${problem}`,
+      ),
     );
     if (failures.length) {
       console.error(`public-api: FAIL\n${failures.map((failure) => `- ${failure}`).join('\n')}`);

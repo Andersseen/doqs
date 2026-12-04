@@ -19,7 +19,11 @@ Doqs output is static HTML, so any static host works. No permanent server is req
 
 ## Static hosting
 
-Serve `dist/analog/public`. Each prerendered route is an `index.html` in its own folder (or `route.html` when Nitro's `prerender.autoSubfolderIndex` is `false`, as Cloudflare Pages prefers), so direct links and refreshes work on any static host. `docs:check` and `doq doctor --build` understand both layouts. URLs that were not generated must answer 404; unknown documentation URLs then show a "page not found" view after in-app navigation.
+Serve `dist/analog/public`. Each prerendered route is an `index.html` in its own folder (or `route.html` when Nitro's `prerender.autoSubfolderIndex` is `false`, as Cloudflare Pages prefers), so direct links and refreshes work on any static host. `docs:check` and `doq doctor --build` understand both layouts. URLs that were not generated must answer 404 (on Cloudflare Pages, ship a `404.html`, otherwise unknown URLs get `index.html` with status 200); unknown documentation URLs then show a "page not found" view after in-app navigation.
+
+## Search index safety
+
+`doq-search` replaces only a bundle it wrote itself (`.doq-search.json` lists its files). If your output directory survives between builds and holds a bundle from `@doqs/analog` 0.15 or earlier, run `doq-search index <siteDir> --migrate-legacy` once. Any other file in the directory stops the run and nothing is changed.
 
 ## Checks for CI
 
@@ -34,7 +38,7 @@ Serve `dist/analog/public`. Each prerendered route is an `index.html` in its own
 
 ## Canonical URLs
 
-Doqs does not know your origin. This site reads `DOQ_SITE_ORIGIN` at build time and writes a canonical link and sitemap only when it is set. For versioned sites, `versioning.canonicalOrigin` lets each documentation page declare its own canonical URL.
+Doqs does not know your origin; that is your application's job. This site's production build writes canonical links and a sitemap for its own domain (`DOQ_SITE_ORIGIN` overrides it), and preview builds are marked `noindex` instead. For versioned sites, `versioning.canonicalOrigin` lets each documentation page declare its own canonical URL.
 
 ## Publishing the package
 

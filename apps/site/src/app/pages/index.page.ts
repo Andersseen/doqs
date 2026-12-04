@@ -214,7 +214,12 @@ const doqConfig = defineDoqConfig({
             </p>
             <div class="mt-6 max-w-xl"><app-copy-command [command]="installCommand" /></div>
           </div>
-          <app-hero-stage class="min-w-0" />
+          <div class="min-w-0">
+            <app-hero-stage />
+            <p class="m-0 text-center text-sm">
+              <a class="font-medium text-primary underline-offset-4 hover:underline" routerLink="/examples" fragment="component">Try a real component placed from Markdown</a>
+            </p>
+          </div>
         </div>
 
         <div class="border-y border-border/70 bg-background/60 backdrop-blur">

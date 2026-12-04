@@ -49,3 +49,20 @@ describe('UNIT-141 API-03 the root entry keeps every 0.10 export', () => {
     expect(Object.keys(report.entries).sort()).toEqual(['.', './api-reference', './config', './content', './search-index', './vite']);
   });
 });
+
+describe('UNIT-254 the documented stability guarantees follow the inventory', () => {
+  const page = readFileSync(resolve(import.meta.dirname, '../../../../apps/site/src/content/docs/reference/public-api.md'), 'utf8');
+
+  it('is classified for the version being released', () => {
+    expect(stability.version).toBe(read('package.json').version);
+  });
+
+  it.each(['advanced', 'internal'] as const)('lists every %s export under its own heading', (tier) => {
+    const section = page.split(`### ${tier === 'advanced' ? 'Advanced' : 'Internal'} exports`)[1]!.split(/\n##/)[0]!;
+    expect([...section.matchAll(/`([A-Za-z0-9_]+)`/g)].map((match) => match[1]).sort()).toEqual([...stability[tier]].sort());
+  });
+
+  it('names every stable export on the page', () => {
+    for (const name of stability.stable) expect(page, name).toContain(name);
+  });
+});

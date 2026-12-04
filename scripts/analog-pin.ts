@@ -15,3 +15,14 @@ export const analogOverrides = {
   '@analogjs/platform': analogPin,
   '@analogjs/vite-plugin-angular': analogPin,
 };
+
+/**
+ * Angular 22 line used by the generated consumers.
+ *
+ * From @angular/build 22.2.0 on, its `oxc-parser` / `rolldown` WASM bindings pin prerelease `@emnapi/*@2.0.0-alpha.*`,
+ * while the `@napi-rs/wasm-runtime` patch their own range resolves to (1.2.7) no longer accepts those prereleases, so a
+ * strict-peer install fails (first seen in the scheduled run of 2026-11-09). 22.1 uses the stable `@emnapi/*@1.x`, needs
+ * no exception, and is bounded here so upstream cannot float the disposable consumers onto another combination.
+ * Move forward when a newer 22.x installs with `strictPeerDependencies` and no `peerDependencyRules`.
+ */
+export const angular22Range = '~22.1.0';

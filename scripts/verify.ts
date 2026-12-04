@@ -42,6 +42,7 @@ const steps: Step[] = [
   pnpm('test:components'),
   pnpm('build'),
   pnpm('docs:check'),
+  pnpm('verify:site'),
   pnpm('perf:check'),
   pnpm('pack:doq'),
   { name: `pnpm verify:package ${tarball}`, args: ['verify:package', tarball] },
@@ -53,6 +54,7 @@ if (mode === 'full') {
   // The unversioned (0.5-style) tarball consumers exist after consumer:build, so the contract suite must require them here.
   steps.push(
     pnpm('consumer:build'),
+    pnpm('verify:types'),
     // Bare Analog applications that adopt Doqs through doq doctor / doq init: Angular 21 embedded and docs-first, Angular 22 embedded.
     pnpm('verify:init'),
     {

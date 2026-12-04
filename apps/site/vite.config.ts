@@ -6,12 +6,10 @@ import { doqPrerenderRoutes } from '@doqs/analog';
 import { doqDeterministicMarkdown } from '@doqs/analog/vite';
 import { doqPaths } from './src/doq.paths';
 import { docsRoutes } from './src/lib/docs-routes';
-import { buildRobots, buildSitemap, normalizeOrigin, site } from './src/lib/site-config';
+import { buildRobots, buildSitemap, resolveSiteEnvironment, site } from './src/lib/site-config';
 
-// DOQ_SITE_ORIGIN (for example the production Pages URL or custom domain) enables canonical URLs and the sitemap.
-// Without it the site still builds; those absolute-URL features are simply left out.
-const origin = normalizeOrigin(process.env['DOQ_SITE_ORIGIN']);
-if (process.env['DOQ_SITE_ORIGIN'] && !origin) throw new Error('DOQ_SITE_ORIGIN must be an https origin such as https://example.com');
+// Canonical URLs, social URLs and the sitemap: see resolveSiteEnvironment() (DOQ_SITE_ENV, DOQ_SITE_ORIGIN).
+const { origin, preview } = resolveSiteEnvironment(process.env);
 
 const documentationRoutes = docsRoutes(doqPaths, join(import.meta.dirname, 'src/content'));
 
@@ -19,7 +17,7 @@ function siteMetadata(): Plugin {
   return {
     name: 'doq-site-metadata',
     // Canonical and og:url depend on the page, so they are written per route by the app (see src/app/seo.ts).
-    transformIndexHtml: (html) => html.replace('<!-- origin-tags -->', ''),
+    transformIndexHtml: (html) => html.replace('<!-- origin-tags -->', preview ? '<meta name="robots" content="noindex">' : ''),
     generateBundle() {
       if (this.environment.name !== 'client') return;
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: buildRobots(origin) });
@@ -52,13 +50,16 @@ function sequentialEnvironmentBuilds(): Plugin {
 export default defineConfig({
   build: { target: ['es2022'] },
   resolve: { mainFields: ['module'] },
-  define: { __DOQ_SITE_ORIGIN__: JSON.stringify(origin ?? '') },
+  define: { __DOQ_SITE_ORIGIN__: JSON.stringify(origin ?? ''), __DOQ_SITE_PREVIEW__: JSON.stringify(preview) },
   plugins: [
     analog({
       ssr: true,
       static: true,
       content: { highlighter: 'prism' },
       prerender: { routes: async () => [...site.routes, ...doqPrerenderRoutes(doqPaths)] },
+      // Emit /docs/guide as docs/guide.html: Cloudflare Pages then answers the canonical, slash-less URL with 200
+      // instead of redirecting it to /docs/guide/.
+      nitro: { prerender: { autoSubfolderIndex: false } },
     }),
     // Renders Markdown one file at a time so duplicate-heading ids stay identical between builds.
     doqDeterministicMarkdown(),

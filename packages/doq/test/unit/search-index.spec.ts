@@ -1,8 +1,9 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { basename, dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { indexDoqSearch } from '../../bin/search-index.mjs';
+import { MANIFEST } from '../../bin/search-output.mjs';
 
 let site: string;
 beforeEach(async () => {
@@ -57,12 +58,160 @@ describe('UNIT-014 indexDoqSearch', () => {
     expect(fragments.length).toBe(1);
   });
 
-  it('replaces a stale bundle instead of merging with it', async () => {
+  const documentation = async () => {
     await write('index.html', page('<h1>Home</h1>'));
     await write('docs/a/index.html', page('<article data-pagefind-body><h1>A</h1><p>first</p></article>'));
+  };
+  const read = (path: string) => readFile(join(site, path), 'utf8');
+  /** Every file below the output with its content, to prove a refused or failed run changed nothing. */
+  const snapshot = async (dir = 'pagefind') => {
+    const entries = await readdir(join(site, dir), { recursive: true, withFileTypes: true });
+    const files = entries.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
+    return Promise.all(files.sort().map(async (file) => [file, (await readFile(file)).toString('base64')]));
+  };
+  const leftovers = async () => (await readdir(dirname(site))).filter((name) => name.startsWith(`.doq-search-staging-${basename(site)}-`));
+
+  it('uses an empty output directory and can regenerate its own bundle repeatedly', async () => {
+    await documentation();
+    await mkdir(join(site, 'pagefind'));
     await indexDoqSearch({ siteDir: site });
-    await writeFile(join(site, 'pagefind/stale.txt'), 'old');
+    const manifest = JSON.parse(await read(`pagefind/${MANIFEST}`));
+    expect(manifest.generator).toBe('@doqs/analog/search-index');
+    expect(Object.keys(manifest.files)).toContain('pagefind.js');
+    await write('docs/b/index.html', page('<article data-pagefind-body><h1>B</h1><p>second</p></article>'));
+    expect((await indexDoqSearch({ siteDir: site })).pageCount).toBe(2);
+    expect((await indexDoqSearch({ siteDir: site })).pageCount).toBe(2);
+    expect(await leftovers()).toEqual([]);
+  });
+
+  it('never deletes an unrelated file (audit reproduction F1)', async () => {
+    await documentation();
+    await write('pagefind/other.txt', 'mine');
+    await expect(indexDoqSearch({ siteDir: site })).rejects.toThrow(/refusing to replace .*other\.txt.*Nothing was changed/s);
+    await expect(indexDoqSearch({ siteDir: site, migrateLegacy: true })).rejects.toThrow(/other\.txt/);
+    expect(await read('pagefind/other.txt')).toBe('mine');
+    expect(await readdir(join(site, 'pagefind'))).toEqual(['other.txt']);
+    expect(await leftovers()).toEqual([]);
+  });
+
+  it('refuses an owned bundle that gained, changed or nested foreign content', async () => {
+    await documentation();
     await indexDoqSearch({ siteDir: site });
-    await expect(stat(join(site, 'pagefind/stale.txt'))).rejects.toThrow();
+    for (const [path, content] of [['pagefind/notes.md', 'x'], ['pagefind/fragment/mine.pf_fragment', 'x'], ['pagefind/pagefind.js', 'edited']] as const) {
+      const original = await readFile(join(site, path)).catch(() => undefined);
+      await write(path, content);
+      const before = await snapshot();
+      await expect(indexDoqSearch({ siteDir: site }), path).rejects.toThrow(/did not write, or that changed/);
+      expect(await snapshot()).toEqual(before);
+      if (original) await writeFile(join(site, path), original);
+      else await rm(join(site, path));
+    }
+    await mkdir(join(site, 'pagefind/keep-me'));
+    await expect(indexDoqSearch({ siteDir: site })).rejects.toThrow(/keep-me\//);
+    await rm(join(site, 'pagefind/keep-me'), { recursive: true });
+    await writeFile(join(site, `pagefind/${MANIFEST}`), '{');
+    await expect(indexDoqSearch({ siteDir: site })).rejects.toThrow(/not a manifest this version wrote/);
+  });
+
+  it('replaces a legacy bundle only through the explicit migration', async () => {
+    await documentation();
+    await indexDoqSearch({ siteDir: site });
+    await rm(join(site, `pagefind/${MANIFEST}`));
+    const before = await snapshot();
+    await expect(indexDoqSearch({ siteDir: site })).rejects.toThrow(/--migrate-legacy/);
+    expect(await snapshot()).toEqual(before);
+    await write('pagefind/other.txt', 'mine');
+    await expect(indexDoqSearch({ siteDir: site, migrateLegacy: true })).rejects.toThrow(/other\.txt/);
+    await rm(join(site, 'pagefind/other.txt'));
+    await indexDoqSearch({ siteDir: site, migrateLegacy: true });
+    expect(await readdir(join(site, 'pagefind'))).toContain(MANIFEST);
+  });
+
+  it('supports a nested output directory and rejects traversal, absolute paths and files', async () => {
+    await documentation();
+    const result = await indexDoqSearch({ siteDir: site, outputDir: 'assets/search' });
+    expect(result.outputPath).toBe(join(site, 'assets/search'));
+    expect(await readdir(result.outputPath)).toContain('pagefind.js');
+    for (const outputDir of ['a/../..', '../x', tmpdir()]) await expect(indexDoqSearch({ siteDir: site, outputDir })).rejects.toThrow(/inside the site directory/);
+    await write('pagefind', 'a file');
+    await expect(indexDoqSearch({ siteDir: site })).rejects.toThrow(/not a directory/);
+    expect(await read('pagefind')).toBe('a file');
+  });
+
+  it('refuses a symlinked or junctioned output directory or parent', async () => {
+    await documentation();
+    const outside = await mkdtemp(join(tmpdir(), 'doq-index-outside-'));
+    try {
+      await symlink(outside, join(site, 'pagefind'), 'junction');
+      await expect(indexDoqSearch({ siteDir: site })).rejects.toThrow(/symbolic link or junction/);
+      await symlink(outside, join(site, 'assets'), 'junction');
+      await expect(indexDoqSearch({ siteDir: site, outputDir: 'assets/search' })).rejects.toThrow(/symbolic link or junction/);
+      expect(await readdir(outside)).toEqual([]);
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a stale staging directory and leaves it alone', async () => {
+    await documentation();
+    const stale = join(dirname(site), `.doq-search-staging-${basename(site)}-stale`);
+    await mkdir(join(stale, 'previous'), { recursive: true });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await indexDoqSearch({ siteDir: site });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('interrupted run'));
+      expect(await readdir(stale)).toEqual(['previous']);
+    } finally {
+      warn.mockRestore();
+      await rm(stale, { recursive: true, force: true });
+    }
+  });
+
+  /** A stand-in `pagefind` package resolved from `cwd`, failing at a chosen step. */
+  async function fakePagefind(step: 'create' | 'add' | 'write' | 'throw' | 'empty' | 'incomplete' | 'malformed') {
+    const cwd = await mkdtemp(join(tmpdir(), 'doq-fake-pagefind-'));
+    const pkg = join(cwd, 'node_modules/pagefind');
+    await mkdir(pkg, { recursive: true });
+    await writeFile(join(pkg, 'package.json'), JSON.stringify({ type: 'module', exports: { '.': { import: './index.js' } } }));
+    await writeFile(
+      join(pkg, 'index.js'),
+      `import { mkdir, writeFile } from 'node:fs/promises';
+const step = ${JSON.stringify(step)};
+export const close = async () => {};
+export const createIndex = async () => step === 'create' ? { errors: ['create failed'] } : { errors: [], index: {
+  deleteIndex: async () => {},
+  addDirectory: async () => ({ errors: step === 'add' ? ['add failed'] : [] }),
+  writeFiles: async ({ outputPath }) => {
+    await mkdir(outputPath, { recursive: true });
+    if (step === 'throw') { await writeFile(outputPath + '/partial', 'x'); throw new Error('disk full'); }
+    if (step !== 'incomplete') await writeFile(outputPath + '/pagefind.js', 'x');
+    await writeFile(outputPath + '/pagefind-entry.json', step === 'malformed' ? '{' : JSON.stringify({ languages: { en: { page_count: step === 'empty' ? 0 : 1 } } }));
+    return { errors: step === 'write' ? ['write failed'] : [] };
+  },
+} };\n`,
+    );
+    return cwd;
+  }
+
+  it.each([
+    ['create', /create failed/],
+    ['add', /add failed/],
+    ['write', /write failed/],
+    ['throw', /disk full/],
+    ['empty', /kept no pages/],
+    ['incomplete', /incomplete bundle/],
+    ['malformed', /incomplete bundle/],
+  ] as const)('keeps the working index when generation fails (%s)', async (step, message) => {
+    await documentation();
+    await indexDoqSearch({ siteDir: site });
+    const before = await snapshot();
+    const cwd = await fakePagefind(step);
+    try {
+      await expect(indexDoqSearch({ siteDir: site, cwd })).rejects.toThrow(message);
+      expect(await snapshot()).toEqual(before);
+      expect(await leftovers()).toEqual([]);
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
   });
 });

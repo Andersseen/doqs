@@ -64,6 +64,15 @@ jobs:
           fi
           pnpm --filter site exec wrangler pages deploy --branch=main --commit-hash="$COMMIT_SHA" --commit-dirty=false
           echo "### Deployed to Cloudflare Pages (production)" >> "$GITHUB_STEP_SUMMARY"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+        id: deploy
+      # A successful upload is not proof of what is served: check the live site over HTTP. No secrets in this step.
+      - name: Verify the production site over HTTP
+        if: steps.deploy.outputs.deployed == 'true'
+        run: |
+          set -euo pipefail
+          node scripts/site-check.ts --env=production --url=https://doqs.andersseen.dev --dist=apps/site/dist/analog/public --retries=6
+          echo "PRODUCTION HTTP PASS" >> "$GITHUB_STEP_SUMMARY"
 
   preview:
     name: Preview deployment
@@ -118,5 +127,17 @@ jobs:
           fi
           # Defence in depth: a branch literally named like the production branch must never overwrite production.
           if [ "${PREVIEW_BRANCH}" = "main" ]; then echo "::error::refusing to deploy main as a preview"; exit 1; fi
-          pnpm --filter site exec wrangler pages deploy --branch="${PREVIEW_BRANCH}" --commit-hash="$COMMIT_SHA" --commit-dirty=false
+          pnpm --filter site exec wrangler pages deploy --branch="${PREVIEW_BRANCH}" --commit-hash="$COMMIT_SHA" --commit-dirty=false | tee "$RUNNER_TEMP/deploy.log"
           echo "### Preview deployed to Cloudflare Pages (branch ${PREVIEW_BRANCH})" >> "$GITHUB_STEP_SUMMARY"
+          # Only the URL Wrangler itself reports is ever checked.
+          url="$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -1 || true)"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+        id: deploy
+      - name: Verify the preview over HTTP
+        if: steps.deploy.outputs.url != ''
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          node scripts/site-check.ts --env=preview --url="$PREVIEW_URL" --dist=apps/site/dist/analog/public --retries=6
+          echo "PREVIEW HTTP PASS ($PREVIEW_URL)" >> "$GITHUB_STEP_SUMMARY"

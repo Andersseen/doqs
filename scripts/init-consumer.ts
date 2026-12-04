@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { analogPin } from './analog-pin.ts';
+import { analogPin, angular22Range } from './analog-pin.ts';
 import { buildAot } from './aot-guard.ts';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -133,7 +133,7 @@ export default defineConfig({
 });
 `,
 );
-const ng = (range: string) => (angular === '22' ? '^22.0.0' : range);
+const ng = (range: string) => (angular === '22' ? angular22Range : range);
 await write(
   'package.json',
   `${JSON.stringify(
@@ -155,14 +155,6 @@ await write(
         h3: '^1.13.0',
         rxjs: '~7.8.0',
         tslib: '^2.3.0',
-      },
-      // Strict peers apply to everything except one upstream packaging defect: @angular/build's optional WASM binding
-      // (@oxc-parser/binding-wasm32-wasi 0.150) pins @emnapi/*@2.0.0-alpha.3 while its own @napi-rs/wasm-runtime asks for
-      // ^1.7.1 || 2.0.0-beta.2. It is reached before Doqs is installed and has nothing to do with it.
-      pnpm: {
-        peerDependencyRules: {
-          allowedVersions: { '@emnapi/core': '2.0.0-alpha.3', '@emnapi/runtime': '2.0.0-alpha.3' },
-        },
       },
       devDependencies: {
         '@analogjs/platform': analogRange,

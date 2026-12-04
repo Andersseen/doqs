@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.16.0
+
+Production safety, public contracts and site reliability. No export, configuration key, frontmatter key, route or `--host-docs-*` token was removed or renamed. One intentional behavior change makes `doq-search` stricter.
+
+### Changed behavior
+
+- **`doq-search` no longer deletes its output directory.** Earlier versions removed `<siteDir>/pagefind` (or `--output`) recursively before indexing, including files Doqs never wrote, and left no index when indexing failed. The bundle is now built in a staging directory beside the site directory, validated, and only then moved into place. An existing directory is replaced only if it is empty or consists of unchanged files listed in `.doq-search.json`; otherwise the run fails with `refusing to replace …` and changes nothing. Symbolic links and junctions on the output path are rejected.
+- **Migration.** A bundle written by 0.15 or earlier that survives between builds needs one run with `--migrate-legacy` (`migrateLegacy: true`). It never deletes files outside Pagefind's layout. Output that is emptied by each build needs no change. The parent of the site directory must be writable.
+
+### Fixed
+
+- **`doqRoutes()` accepts the configuration it already used.** Literal `unmatched`, `i18n` and `contentDirectory` keys now type-check; misspelled keys still fail. The parameter type widened from `Pick<DoqConfig, 'basePath' | 'routeParam' | 'versioning'>`, so every earlier call still compiles. Runtime behavior is unchanged.
+
+### Added
+
+- `indexDoqSearch({ migrateLegacy })` and `doq-search index … --migrate-legacy`.
+
+### Verification scope
+
+- Angular 22 is verified on 22.1. Fresh strict-peer installs with `@angular/build` 22.2 or later fail on an upstream `@emnapi` prerelease pin unrelated to Doqs; the peer range is unchanged.
+
+### Documentation
+
+- The public API page lists every advanced and internal export and states compatibility expectations before and after 1.0.
+
 ## 0.15.0
 
 Playground overlay interoperability. Additive: nothing was removed or changed.

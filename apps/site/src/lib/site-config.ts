@@ -8,6 +8,31 @@ export const siteLinks = {
   parity: 'https://github.com/Andersseen/doqs/blob/main/docs/adoption/consumer-parity.md',
 } as const;
 
+/** The public origin of the official website. Not a secret, and the default for every production build. */
+export const productionOrigin = 'https://doqs.andersseen.dev';
+
+export interface SiteEnvironment {
+  /** `preview` builds are never indexed and claim no canonical URL. */
+  readonly preview: boolean;
+  /** Origin of canonical, social and sitemap URLs; undefined only for previews. */
+  readonly origin: string | undefined;
+}
+
+/**
+ * `DOQ_SITE_ENV` is `production` (the default) or `preview`. Production always has an origin: `DOQ_SITE_ORIGIN` when set
+ * (for example a fork, or localhost), otherwise the official one. A value that is not an https origin fails the build
+ * rather than silently dropping canonicals and the sitemap.
+ */
+export function resolveSiteEnvironment(env: Readonly<Record<string, string | undefined>>): SiteEnvironment {
+  const name = env['DOQ_SITE_ENV']?.trim() || 'production';
+  if (name !== 'production' && name !== 'preview') throw new Error(`DOQ_SITE_ENV must be "production" or "preview", received "${name}".`);
+  if (name === 'preview') return { preview: true, origin: undefined };
+  const raw = env['DOQ_SITE_ORIGIN']?.trim();
+  const origin = raw ? normalizeOrigin(raw) : productionOrigin;
+  if (!origin) throw new Error('DOQ_SITE_ORIGIN must be an https origin such as https://example.com');
+  return { preview: false, origin };
+}
+
 export const installCommand = 'pnpm add @doqs/analog @analogjs/content @analogjs/router prismjs';
 
 export const site = {

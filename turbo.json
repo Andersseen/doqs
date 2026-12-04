@@ -1,7 +1,18 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "dev": { "cache": false, "persistent": true }
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "site#build": {
+      "dependsOn": ["^build"],
+      "env": ["DOQ_SITE_ENV", "DOQ_SITE_ORIGIN"],
+      "outputs": ["dist/**"]
+    }
   }
 }
