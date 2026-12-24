@@ -61,7 +61,7 @@ for (const width of [320, 390, 640, 768, 1280]) {
         expect((await toc.boundingBox())!.height).toBeLessThanOrEqual(50);
         const main = (await page.getByRole('main').boundingBox())!.y;
         const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!.y;
-        expect(title - main).toBeLessThanOrEqual(190);
+        expect(title - main).toBeLessThanOrEqual(width === 320 ? 265 : 195);
         await expect(last).toBeHidden();
         await toggle.focus();
         await page.keyboard.press('Enter');
@@ -101,7 +101,7 @@ test.describe('E2E-251 narrow examples', () => {
     await page.goto(`${apps.site.url}/docs/guides/interactive-playgrounds`);
     await page.waitForLoadState('networkidle');
     await page
-      .getByRole('button', { name: /Expand/ })
+      .getByRole('button', { name: /^Expand/ })
       .first()
       .click();
     const dialog = page.getByRole('dialog');

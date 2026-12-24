@@ -47,6 +47,8 @@ pnpm exec doq init
 pnpm exec doq doctor
 ```
 
+With npm, write `npx --no doq init`: without `--no`, and without this package installed, npx runs an unrelated package named `doq`.
+
 The connections are four small edits, shown in full on the [Analog configuration](https://github.com/Andersseen/doqs/blob/main/apps/site/src/content/docs/analog-configuration.md) page:
 
 ```ts
