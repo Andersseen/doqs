@@ -9,6 +9,10 @@ order: 30
 
 - Analog 3 (3.2.1 or later) is supported next to Analog 2.9; nothing changes in the Doqs configuration. Move the application with Analog's own migration, which adds the `angular()` and `nitro()` plugins, and keep `doqDeterministicMarkdown()`: the heading race exists in Analog 3 too.
 
+- The accessible name of each copy button now ends with the name of its block, such as `app.config.ts`. Tests of your site that look for the old exact name need the longer one.
+- On narrow screens the heading list starts folded, and its links are inside `.doq-toc-links`: CSS written for `.doq-toc > a` needs `.doq-toc a`.
+- Relative links between Markdown files now work. `doq doctor` lists the ones whose target does not exist.
+
 ## Upgrading to 0.16
 
 - `doq-search` no longer deletes its output directory. If a bundle from 0.15 or earlier survives between your builds, run once with `--migrate-legacy`. A directory with other files in it is refused: move them out.

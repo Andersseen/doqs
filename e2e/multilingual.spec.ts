@@ -80,7 +80,8 @@ test.describe('E2E-164 multilingual documentation acceptance', () => {
               right: box.right - text.right - parseFloat(style.paddingRight),
             };
           });
-        expect(side.align, `${url} ${selector}`).toBe('start');
+        // Firefox and WebKit report the resolved side inside a list item, whose default style is `match-parent`.
+        expect(['start', rtl ? 'right' : 'left'], `${url} ${selector}`).toContain(side.align);
         expect(Math.abs(rtl ? side.right : side.left), `${url} ${selector}`).toBeLessThan(4);
       }
       const code = page.locator('.doq-markdown pre').first();
