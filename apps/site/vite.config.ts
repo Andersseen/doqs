@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import analog from '@analogjs/platform';
 import tailwindcss from '@tailwindcss/vite';
 import { doqPrerenderRoutes } from '@doqs/analog';
-import { doqDeterministicMarkdown } from '@doqs/analog/vite';
+import { doqDeterministicMarkdown, doqSequentialBuilds } from '@doqs/analog/vite';
 import { doqPaths } from './src/doq.paths';
 import { docsRoutes } from './src/lib/docs-routes';
 import { buildRobots, buildSitemap, resolveSiteEnvironment, site } from './src/lib/site-config';
@@ -26,27 +26,6 @@ function siteMetadata(): Plugin {
   };
 }
 
-/**
- * Builds the client and SSR environments one after the other. Analog's Nitro plugin starts both at once with shared
- * plugins, and the Angular plugin releases its compilation in `buildEnd`: when SSR finished first, the client was still
- * transforming lazy chunks (the landing page among them), which then shipped uncompiled. The browser failed with
- * "JIT compiler unavailable" and the prerendered page never hydrated, so nothing on it reacted, the theme switch included.
- */
-function sequentialEnvironmentBuilds(): Plugin {
-  return {
-    name: 'doq-site-sequential-environment-builds',
-    buildApp(builder) {
-      const build = builder.build.bind(builder);
-      let queue: Promise<unknown> = Promise.resolve();
-      builder.build = (environment) => {
-        const run = queue.then(() => build(environment));
-        queue = run.catch(() => undefined);
-        return run;
-      };
-    },
-  };
-}
-
 export default defineConfig({
   build: { target: ['es2022'] },
   resolve: { mainFields: ['module'] },
@@ -65,6 +44,7 @@ export default defineConfig({
     doqDeterministicMarkdown(),
     tailwindcss(),
     siteMetadata(),
-    sequentialEnvironmentBuilds(),
+    // Analog 2.9.2 builds the client and the server at once and can ship an uncompiled page; fixed in 2.9.4.
+    doqSequentialBuilds(),
   ],
 });

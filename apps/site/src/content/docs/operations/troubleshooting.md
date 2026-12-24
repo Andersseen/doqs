@@ -53,4 +53,17 @@ Doctor compares the installed Angular, RxJS and other peers with the ranges `@do
 
 The build succeeded and the static HTML is correct, but in the browser the console shows `ERROR Error: JIT compiler unavailable` and the page does not hydrate. A component of the application was emitted with plain decorators instead of compiled ahead of time, so Angular would need a compiler that a production bundle (rightly) does not contain. `doq doctor --build` reports it as `Browser bundles compiled ahead of time`.
 
-This is an intermittent defect of `@analogjs/vite-plugin-angular` (observed on 2.9.0, 2.9.1 and 2.9.2, with and without Doqs): the client and server builds run at the same time and share compilation output that the first one to finish clears, so a module transformed afterwards is skipped without a warning. It depends on timing and machine load, and the Doqs components are not the ones affected. Delete `dist` and run the build again; do not add `@angular/compiler` to the application to silence it. In CI, run `pnpm exec doq doctor --build` after the build so the build fails instead of shipping.
+This is an intermittent defect of `@analogjs/vite-plugin-angular` before 2.9.4, with and without Doqs: the client and server builds run at the same time and share compilation output that the first one to finish clears, so a module transformed afterwards is skipped without a warning. It depends on timing and machine load.
+
+Fix it in one of two ways, then delete `dist` and build again:
+
+- Update the `@analogjs/*` packages to 2.9.4 or later, or to Analog 3. Those versions wait for both builds. This is the better fix.
+- If you must stay on an earlier version, add `doqSequentialBuilds()`. It builds the client and the server one after the other and needs Vite 7 or later.
+
+```ts
+import { doqDeterministicMarkdown, doqSequentialBuilds } from '@doqs/analog/vite';
+
+// plugins: [analog({ ... }), doqDeterministicMarkdown(), doqSequentialBuilds()]
+```
+
+Do not add `@angular/compiler` to the application to silence the error. In CI, run `pnpm exec doq doctor --build` after the build so the build fails instead of shipping.

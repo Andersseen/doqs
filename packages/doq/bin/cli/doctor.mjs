@@ -1,7 +1,7 @@
 // `doq doctor`: read-only diagnosis of the Doqs integration in a consumer project. Never executes project code.
 import { join, resolve } from 'node:path';
 import { CliError, exists, parseFrontmatter, readText, rel, walk } from './source.mjs';
-import { inspectProject, publicPath, readInstalled, readPackage } from './project.mjs';
+import { CONCURRENT_BUILD_RACE, inspectProject, publicPath, readInstalled, readPackage } from './project.mjs';
 import { satisfies } from './semver.mjs';
 
 const SLUG_SEGMENT = /^[\p{L}\p{N}_~-]+$/u;
@@ -180,8 +180,13 @@ export async function runDoctor(options) {
     add('setup.prerender', has(/doqPrerenderRoutes/) ? 'PASS' : 'FAIL', 'Prerender routes', has(/doqPrerenderRoutes/) ? 'doqPrerenderRoutes() is used' : 'doqPrerenderRoutes() is not used', 'Static output only contains documentation pages that are prerendered.', has(/doqPrerenderRoutes/) ? undefined : 'Spread doqPrerenderRoutes(doqPaths) into analog({ prerender: { routes } }).', vite.path);
     add('setup.highlighter', has(/highlighter\s*:/) ? 'PASS' : 'WARN', 'Markdown highlighter', has(/highlighter\s*:/) ? 'analog({ content: { highlighter } }) is set' : 'no content.highlighter option found', 'Doqs README requires a highlighter ("prism" or "shiki") for code blocks, tabs and demos.', has(/highlighter\s*:/) ? undefined : "Set analog({ content: { highlighter: 'prism' } }).", vite.path);
     add('setup.deterministic', has(/doqDeterministicMarkdown/) ? 'PASS' : 'WARN', 'Deterministic Markdown plugin', has(/doqDeterministicMarkdown/) ? 'doqDeterministicMarkdown() is used' : 'not used', 'Without it, an upstream Analog race can give duplicate headings different ids between builds (heading links and search anchors then disagree).', has(/doqDeterministicMarkdown/) ? undefined : "Add doqDeterministicMarkdown() from '@doqs/analog/vite' next to analog().", vite.path);
+    const platform = await readInstalled(root, '@analogjs/platform');
+    if (platform) {
+      const sequential = has(/doqSequentialBuilds\s*\(/);
+      const needed = satisfies(platform.version, CONCURRENT_BUILD_RACE) !== false;
+      add('setup.sequential-builds', sequential || !needed ? 'PASS' : 'WARN', 'Client and SSR builds do not race', sequential ? 'doqSequentialBuilds() is used' : needed ? `@analogjs/platform ${platform.version} without doqSequentialBuilds()` : `@analogjs/platform ${platform.version} waits for both builds`, 'Before Analog 2.9.4, concurrent client and SSR builds can ship a component that was not compiled, and the page never becomes interactive.', sequential || !needed ? undefined : "Update the @analogjs/* packages to 2.9.4 or later, or add doqSequentialBuilds() from '@doqs/analog/vite' next to analog().", vite.path);
+    }
     if (has(/doqDeterministicMarkdown/)) {
-      const platform = await readInstalled(root, '@analogjs/platform');
       add('setup.deterministic-target', platform ? 'PASS' : 'UNKNOWN', 'Deterministic plugin target', platform ? `@analogjs/platform ${platform.version} installed` : '@analogjs/platform not installed', 'The helper wraps the "analogjs-content-file" plugin and fails the build when it is absent.', platform ? undefined : 'Install @analogjs/platform and keep analog() in the same Vite config.');
     }
   }
@@ -255,7 +260,7 @@ async function aotFinding(siteDir) {
     else uncompiled.push(rel(siteDir, file));
   }
   if (uncompiled.length)
-    return ['build.aot', 'FAIL', check, `needs the JIT compiler, which is not bundled: ${list(uncompiled)}`, 'A component that was not compiled ahead of time throws "JIT compiler unavailable" in the browser: the page is prerendered but does not hydrate.', 'Rebuild (this is an intermittent upstream race in the Angular compilation of concurrent client and SSR builds, see the 0.13.0 changelog); if it persists, check that every component file is in the application tsconfig.'];
+    return ['build.aot', 'FAIL', check, `needs the JIT compiler, which is not bundled: ${list(uncompiled)}`, 'A component that was not compiled ahead of time throws "JIT compiler unavailable" in the browser: the page is prerendered but does not hydrate.', 'With Analog before 2.9.4 this is an intermittent race between the client and SSR builds: update the @analogjs/* packages, or add doqSequentialBuilds() from \'@doqs/analog/vite\', and rebuild. If it persists, check that every component file is in the application tsconfig.'];
   if (withCompiler)
     return ['build.aot', 'WARN', check, `@angular/compiler is bundled for the browser (${withCompiler} file(s))`, 'The runtime compiler adds a large amount of JavaScript and means components are compiled in the browser.', 'Compile components ahead of time and do not import @angular/compiler from application code.'];
   return ['build.aot', 'PASS', check, `${files.length} script(s) contain no runtime-compilation path`, 'No bundle depends on the Angular JIT compiler.'];

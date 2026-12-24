@@ -238,9 +238,11 @@ const hostPrerender =
   mode === 'docs-first'
     ? prerenderLine.replace('doqPrerenderRoutes(doqPaths)]', "doqPrerenderRoutes(doqPaths), '/about']")
     : prerenderLine;
+// Printed only for an Analog version with the concurrent-build race (before 2.9.4).
+const sequentialImports = step('sequential-builds') ? imports('sequential-builds') : [];
 const vite = `import { defineConfig } from 'vite';
 import analog from '@analogjs/platform';
-${separateImports}${[...imports('prerender'), ...imports('deterministic-markdown')].join('\n')}
+${separateImports}${[...imports('prerender'), ...imports('deterministic-markdown'), ...sequentialImports].join('\n')}
 
 export default defineConfig({
   build: { target: ['es2022'] },
@@ -252,7 +254,7 @@ export default defineConfig({
       ${highlighterLine}
       ${hostPrerender}
     })${separatePlugins},
-    doqDeterministicMarkdown(),
+    doqDeterministicMarkdown(),${sequentialImports.length ? '\n    doqSequentialBuilds(),' : ''}
   ],
 });
 `;
@@ -279,6 +281,7 @@ const afterFailures = after.findings.filter(
 );
 assert.equal(afterFailures.length, 0, JSON.stringify(afterFailures, null, 2));
 assert.equal(after.findings.find((item: any) => item.id === 'setup.deterministic')?.status, 'PASS');
+assert.equal(after.findings.find((item: any) => item.id === 'setup.sequential-builds')?.status, 'PASS');
 assert.equal(json(['init', ...modeArgs]).integration, 'complete');
 
 // 7. Pages an author writes without thinking about YAML or Doqs internals: a numeric title, no title, and a demo

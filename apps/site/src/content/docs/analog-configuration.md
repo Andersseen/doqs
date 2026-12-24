@@ -48,7 +48,7 @@ export default defineConfig({
 
 With Analog 3, keep the `angular()` and `nitro()` plugins that `create-analog` adds after `analog()`; the Doqs entries are the same.
 
-Keep your existing prerender routes in the same array. `content.highlighter` (`'prism'` or `'shiki'`) is required for code blocks, tabs and demos. `doqDeterministicMarkdown()` is recommended: [why](/docs/operations/deterministic-vite-plugin).
+Keep your existing prerender routes in the same array. `content.highlighter` (`'prism'` or `'shiki'`) is required for code blocks, tabs and demos. `doqDeterministicMarkdown()` is recommended: [why](/docs/operations/deterministic-vite-plugin). With Analog before 2.9.4, add `doqSequentialBuilds()` too: [why](/docs/operations/troubleshooting#the-page-shows-but-is-not-interactive-jit-compiler-unavailable).
 
 ## 3. Register the providers
 

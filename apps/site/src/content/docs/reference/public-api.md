@@ -72,7 +72,7 @@ Never import these in browser code.
 
 | Import | Exports |
 | --- | --- |
-| `@doqs/analog/vite` | `doqDeterministicMarkdown(options?)` |
+| `@doqs/analog/vite` | `doqDeterministicMarkdown(options?)`, `doqSequentialBuilds()` |
 | `@doqs/analog/search-index` | `indexDoqSearch` |
 | `@doqs/analog/api-reference` | `generateApiReference`, `checkApiReference`, `buildApiReference`, `DoqApiError` |
 | `@doqs/analog/content` (0.10) | `generateContent`, `checkContent`, `buildContent`, `loadContentConfig`, `formatDiagnostic`, `doqContent`, `DoqContentError`, `EXIT_CODES`, `CONFIG_FILE`, and their option and result types (reference: [Content tooling API](/docs/reference/content-api)) |

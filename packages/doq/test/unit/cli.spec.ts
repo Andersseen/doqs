@@ -231,7 +231,7 @@ describe('UNIT-074 doq doctor', () => {
     await manifest('@analogjs/router', '2.9.1');
     await manifest('@analogjs/platform', '2.9.1');
     await initProject(root, initOptions());
-    await write('vite.config.ts', "analog({ content: { highlighter: 'prism' }, prerender: { routes: async () => doqPrerenderRoutes(doqPaths) } }); doqDeterministicMarkdown();\n");
+    await write('vite.config.ts', "analog({ content: { highlighter: 'prism' }, prerender: { routes: async () => doqPrerenderRoutes(doqPaths) } }); doqDeterministicMarkdown(); doqSequentialBuilds();\n");
     await write('src/app/app.config.ts', 'provideFileRouter(withExtraRoutes(doqRoutes(c))); provideContent(withMarkdownRenderer()); provideDoq(c);\n');
     await write('src/styles.css', "@import '@doqs/analog/styles.css';\n");
   }
@@ -292,6 +292,23 @@ describe('UNIT-074 doq doctor', () => {
     expect(status(result, 'setup.deterministic')).toBe('WARN');
     expect(status(result, 'setup.prerender')).toBe('FAIL');
     expect(result.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['2.9.2', '', 'WARN'],
+    ['2.9.2', 'doqSequentialBuilds();', 'PASS'],
+    ['2.9.2', '/* import { doqSequentialBuilds } */', 'WARN'],
+    ['2.9.4', '', 'PASS'],
+    ['3.2.1', '', 'PASS'],
+  ])('recommends sequential builds only for Analog versions with the build race (%s, "%s")', async (version, call, expected) => {
+    await healthy();
+    await manifest('@analogjs/platform', version);
+    const config = `analog({ content: { highlighter: 'prism' }, prerender: { routes: async () => doqPrerenderRoutes(doqPaths) } }); doqDeterministicMarkdown(); ${call}\n`;
+    await write('vite.config.ts', config);
+    expect(status(await runDoctor(doctorOptions()), 'setup.sequential-builds')).toBe(expected);
+    const step = (await initProject(root, initOptions())).steps.find(item => item.id === 'sequential-builds');
+    if (version === '2.9.2') expect(step).toMatchObject({ required: false, done: call.startsWith('doq') });
+    else expect(step).toBeUndefined();
   });
 
   it('fails when the stylesheet or providers are missing', async () => {
