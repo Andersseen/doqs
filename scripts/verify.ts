@@ -1,7 +1,7 @@
 /**
  * One command per gate, deterministic and independent of any AI model.
  *
- *   pnpm verify:change   fast local gate: format, types, specs, Agentyx lock, unit, components, builds, docs:check, perf:check, package, public API, contract, negative controls
+ *   pnpm verify:change   fast local gate: format, types, specs, Agentyx lock, library build, unit, components, builds, docs:check, perf:check, package, public API, contract, negative controls
  *   pnpm quality:gate    mandatory pre-PR gate: verify:change + tarball consumers (showcases and initialized apps), Playwright E2E (Chromium, then Firefox and WebKit), determinism, Angular 21/22 compatibility and the CDP acceptance harness
  *
  * Steps run in order and stop at the first failure. E2E and harness steps need a browser (see CONTRIBUTING.md).
@@ -38,6 +38,8 @@ const steps: Step[] = [
   pnpm('api:check'),
   pnpm('content:check'),
   pnpm('agentyx:check'),
+  // The site's tests import the built library, which a fresh clone does not have yet.
+  pnpm('build:doq'),
   pnpm('test:unit'),
   pnpm('test:components'),
   pnpm('build'),
