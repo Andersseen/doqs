@@ -33,14 +33,49 @@ for (const width of [320, 390, 640, 768, 1280]) {
       });
     }
 
+    test('E2E-136 the landing headline is not clipped below its last line', async ({ page }) => {
+      await page.goto(apps.site.url);
+      const room = await page.locator('#hero-title').evaluate((title) => {
+        const mark = document.createElement('span');
+        mark.style.cssText = 'display:inline-block;width:0;height:0';
+        title.append(mark);
+        const baseline = mark.getBoundingClientRect().bottom;
+        mark.remove();
+        const style = getComputedStyle(title);
+        const context = document.createElement('canvas').getContext('2d')!;
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        // The gradient text is painted only inside the box.
+        return title.getBoundingClientRect().bottom - baseline - context.measureText('gp').actualBoundingBoxDescent;
+      });
+      expect(room).toBeGreaterThanOrEqual(0);
+    });
+
     test('the heading list and search stay reachable by keyboard', async ({ page }) => {
       await page.goto(`${apps.site.url}/docs/guides/interactive-playgrounds`);
       await page.waitForLoadState('networkidle');
       const toc = page.getByRole('complementary', { name: 'On this page' });
       const last = toc.getByRole('link').last();
+      const toggle = toc.getByRole('button', { name: 'On this page' });
+      if (width <= 640) {
+        // Folded: one row beside the menu button, and the document starts within the first half of the screen.
+        expect((await toc.boundingBox())!.height).toBeLessThanOrEqual(50);
+        const main = (await page.getByRole('main').boundingBox())!.y;
+        const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!.y;
+        expect(title - main).toBeLessThanOrEqual(190);
+        await expect(last).toBeHidden();
+        await toggle.focus();
+        await page.keyboard.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      } else {
+        await expect(toggle).toBeHidden();
+      }
       await last.focus();
       await expect(last).toBeInViewport();
-      if (width <= 390) expect((await toc.boundingBox())!.height).toBeLessThanOrEqual(120);
+      if (width <= 640) {
+        await page.keyboard.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(page).toHaveURL(/#/);
+      }
       await page
         .getByRole('button', { name: /Search/ })
         .first()

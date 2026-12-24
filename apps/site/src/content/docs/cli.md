@@ -7,9 +7,30 @@ order: 3
 
 The `doq` command is installed with `@doqs/analog`. Run it through your package manager, with no global install:
 
+:::tabs Package manager
+
+:::tab pnpm
+
 ```bash
 pnpm exec doq --help
 ```
+
+:::tab npm
+
+```bash
+npx --no doq -- --help
+```
+
+:::tab yarn
+
+```bash
+yarn exec doq --help
+```
+
+:::
+
+> [!CAUTION]
+> With npm, always write `npx --no doq`. The command ships in `@doqs/analog`, and the npm package named `doq` is unrelated: when `@doqs/analog` is not installed, plain `npx doq` downloads and runs that one. `--no` makes it stop instead.
 
 It reads and writes plain files, needs no network, loads neither Angular nor the TypeScript compiler, and never runs your application code.
 

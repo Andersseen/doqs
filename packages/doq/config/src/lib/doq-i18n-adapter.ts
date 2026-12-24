@@ -122,6 +122,7 @@ export const DOQ_DEFAULT_MESSAGES = {
   'code.copy': 'Copy',
   'code.copied': 'Copied',
   'code.copyUnavailable': 'Copy unavailable',
+  'code.blockLabel': 'Code',
   'code.copyLabel': 'Copy code',
   'code.copiedLabel': 'Code copied',
   'code.copyUnavailableLabel': 'Clipboard access unavailable',

@@ -11,7 +11,7 @@ It is not MDX and it compiles nothing in the browser: the component is yours, bu
 
 ## Demo or playground?
 
-| | `::demo[id]` | `::playground[id]` |
+| What you get | `::demo[id]` | `::playground[id]` |
 | --- | --- | --- |
 | Renders | Your component, alone | Your component inside a playground |
 | Controls, events, code | You build them | Doqs provides them |
@@ -98,7 +98,7 @@ playgrounds: {
 },
 ```
 
-| | `'modal'` (default) | `'overlay-compatible'` |
+| Behavior | `'modal'` (default) | `'overlay-compatible'` |
 | --- | --- | --- |
 | Element | `showModal()` dialog in the top layer | non-modal `show()` dialog, fixed panel in normal stacking order |
 | Background | inert, dimmed | stays interactive, not dimmed |

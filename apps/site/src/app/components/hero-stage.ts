@@ -41,7 +41,7 @@ import { LmnServerStackIcon } from 'lumen-icons/server-stack';
 <span class="tok-key">order</span>: <span class="tok-num">2</span>
 <span class="tok-muted">---</span>
 
-<span class="tok-head"># Buttons</span>
+<span class="tok-head">## Variants</span>
 
 Every variant, rendered live:
 

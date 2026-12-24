@@ -144,7 +144,7 @@ describe('generated API reference pages', () => {
     Object.defineProperty(globalThis.navigator, 'clipboard', { value: { writeText }, configurable: true });
     await open('/docs/reference/generated/alert-component');
     const example = (await screen.findByRole('heading', { level: 2, name: 'Examples' })).nextElementSibling as HTMLElement;
-    await user.click(within(example).getByRole('button', { name: 'Copy code' }));
+    await user.click(within(example).getByRole('button', { name: 'Copy code: Examples' }));
     expect(writeText).toHaveBeenCalledWith('<app-alert tone="danger">Failed</app-alert>\n');
   });
 

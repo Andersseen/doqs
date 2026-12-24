@@ -151,7 +151,7 @@ describe('rich content: tabs', () => {
     await open(install);
     await user.click(await screen.findByRole('tab', { name: 'yarn' }));
     const panel = screen.getByRole('tabpanel');
-    const copy = await within(panel).findByRole('button', { name: 'Copy code' });
+    const copy = await within(panel).findByRole('button', { name: 'Copy code: yarn' });
     await user.click(copy);
     expect(writeText).toHaveBeenCalledWith('yarn add @doqs/analog\n');
   });
@@ -190,10 +190,38 @@ describe('rich content: steps, titled code and demos', () => {
     expect(container.textContent).not.toContain(':::');
   });
 
+  it('COMP-152: gives every copy button its own name: title, tab, heading above it, or the page title', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(globalThis.navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+    const block = code('ts', 'x');
+    await open(`${block}<h2 id="setup">Setup</h2>${block}${block}<p>:::code app.config.ts</p>${block}${install}`);
+    await screen.findByRole('button', { name: 'Copy code: npm' });
+    const names = Array.from(document.querySelectorAll('.doq-code-copy'), button => button.getAttribute('aria-label'));
+    expect(names).toEqual(['Guide', 'Setup', 'Setup (2)', 'app.config.ts', 'npm', 'pnpm', 'yarn'].map(name => `Copy code: ${name}`));
+    await user.click(screen.getByRole('button', { name: 'Copy code: Setup (2)' }));
+    expect(await screen.findByRole('button', { name: 'Code copied: Setup (2)' })).toBeTruthy();
+  });
+
+  it('COMP-153: only a code block that scrolls is a named tab stop', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.textContent?.includes('long') ? 300 : 100; });
+    try {
+      const { container } = await open(`<h2 id="setup">Setup</h2>${code('ts', 'long line')}${code('ts', 'short')}`);
+      const block = await screen.findByRole('group', { name: 'Code: Setup' });
+      expect(block.tagName).toBe('PRE');
+      expect(block.getAttribute('tabindex')).toBe('0');
+      const [, short] = container.querySelectorAll('pre');
+      expect(short!.hasAttribute('tabindex') || short!.hasAttribute('role')).toBe(false);
+    } finally {
+      width.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+
   it('COMP-092: gives a titled code block an accessible caption and keeps the copy control', async () => {
     const { container } = await open('<p>:::code app.config.ts</p>' + code('ts', 'export const config = {};'));
     const figure = container.querySelector('figure.doq-code')!;
-    await within(figure as HTMLElement).findByRole('button', { name: 'Copy code' });
+    await within(figure as HTMLElement).findByRole('button', { name: 'Copy code: app.config.ts' });
     expect(within(figure as HTMLElement).getByText('app.config.ts').tagName).toBe('FIGCAPTION');
     expect(figure.querySelector('pre')?.getAttribute('data-language')).toBe('ts');
   });
