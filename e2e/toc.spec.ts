@@ -144,9 +144,9 @@ test.describe('E2E-004 table of contents', () => {
       expect(hrefs).toEqual([expect.stringMatching(/#examples$/), expect.stringMatching(/#examples-1$/)]);
       await toc.getByRole('link', { name: 'Examples' }).nth(1).click();
       await expect(page).toHaveURL(`${long}#examples-1`);
-      expect(await headingTop(page, 'examples-1')).toBeLessThan(120);
+      await expect.poll(() => headingTop(page, 'examples-1')).toBeLessThan(120);
       await toc.getByRole('link', { name: 'Examples' }).nth(0).click();
-      expect(await headingTop(page, 'examples')).toBeLessThan(120);
+      await expect.poll(() => headingTop(page, 'examples')).toBeLessThan(120);
     });
 
     // The TOC is not sticky, so Playwright's click would first scroll the link into view and change the position the
