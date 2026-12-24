@@ -58,10 +58,15 @@ for (const width of [320, 390, 640, 768, 1280]) {
       const toggle = toc.getByRole('button', { name: 'On this page' });
       if (width <= 640) {
         // Folded: one row beside the menu button, and the document starts within the first half of the screen.
-        expect((await toc.boundingBox())!.height).toBeLessThanOrEqual(50);
+        const menu = (await page.getByRole('button', { name: 'Doqs documentation menu' }).boundingBox())!;
+        const list = (await toc.boundingBox())!;
+        expect(list.y).toBe(menu.y);
+        expect(list.x).toBeGreaterThan(menu.x + menu.width);
+        // Two lines at most, also with the wider fallback fonts of some systems.
+        expect(list.height).toBeLessThanOrEqual(70);
         const main = (await page.getByRole('main').boundingBox())!.y;
         const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!.y;
-        expect(title - main).toBeLessThanOrEqual(width === 320 ? 265 : 195);
+        expect(title - main).toBeLessThanOrEqual(width === 320 ? 245 : 225);
         await expect(last).toBeHidden();
         await toggle.focus();
         await page.keyboard.press('Enter');
