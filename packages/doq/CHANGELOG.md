@@ -10,6 +10,7 @@ Analog 3 support, and three content failures that shipped broken documentation a
 - **A list or an object in those keys stops the build and names the file.** At run time, for example under `vite dev`, the value counts as missing, so only that page is affected.
 - **A page without a title renders with its file name**, as documented, instead of "Documentation page not found".
 - **`::demo[button]` and `demo: button` mount the application's own `button` demo.** The deprecated built-in example only answers when the application registers none.
+- **The search index is always written whole.** On Windows, Pagefind sometimes answered before its files had reached the disk, and `doq-search` stopped the build with "incomplete bundle". Doqs now writes the files itself.
 
 ### Added
 

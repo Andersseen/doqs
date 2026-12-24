@@ -168,7 +168,7 @@ describe('UNIT-014 indexDoqSearch', () => {
   });
 
   /** A stand-in `pagefind` package resolved from `cwd`, failing at a chosen step. */
-  async function fakePagefind(step: 'create' | 'add' | 'write' | 'throw' | 'empty' | 'incomplete' | 'malformed') {
+  async function fakePagefind(step: 'create' | 'add' | 'write' | 'throw' | 'empty' | 'incomplete' | 'malformed' | 'late') {
     const cwd = await mkdtemp(join(tmpdir(), 'doq-fake-pagefind-'));
     const pkg = join(cwd, 'node_modules/pagefind');
     await mkdir(pkg, { recursive: true });
@@ -181,17 +181,36 @@ export const close = async () => {};
 export const createIndex = async () => step === 'create' ? { errors: ['create failed'] } : { errors: [], index: {
   deleteIndex: async () => {},
   addDirectory: async () => ({ errors: step === 'add' ? ['add failed'] : [] }),
+  // Like the real service, answers before the files are on disk: they are still empty when it returns.
   writeFiles: async ({ outputPath }) => {
     await mkdir(outputPath, { recursive: true });
-    if (step === 'throw') { await writeFile(outputPath + '/partial', 'x'); throw new Error('disk full'); }
-    if (step !== 'incomplete') await writeFile(outputPath + '/pagefind.js', 'x');
-    await writeFile(outputPath + '/pagefind-entry.json', step === 'malformed' ? '{' : JSON.stringify({ languages: { en: { page_count: step === 'empty' ? 0 : 1 } } }));
-    return { errors: step === 'write' ? ['write failed'] : [] };
+    await writeFile(outputPath + '/pagefind.js', '');
+    await writeFile(outputPath + '/pagefind-entry.json', '');
+    return { errors: [] };
+  },
+  getFiles: async () => {
+    if (step === 'throw') return { errors: [], files: [{ path: 'partial', content: Buffer.from('x') }, { path: 'pagefind.js', get content() { throw new Error('disk full'); } }] };
+    const entry = step === 'malformed' ? '{' : JSON.stringify({ languages: { en: { page_count: step === 'empty' ? 0 : 1 } } });
+    const files = [{ path: 'pagefind-entry.json', content: Buffer.from(entry) }, { path: 'fragment/en.pf_fragment', content: Buffer.from('fragment') }];
+    if (step !== 'incomplete') files.push({ path: 'pagefind.js', content: Buffer.from('x') });
+    return { errors: step === 'write' ? ['write failed'] : [], files };
   },
 } };\n`,
     );
     return cwd;
   }
+
+  it('publishes complete files even when Pagefind answers before its own writes finish', async () => {
+    await documentation();
+    const cwd = await fakePagefind('late');
+    try {
+      await expect(indexDoqSearch({ siteDir: site, cwd })).resolves.toMatchObject({ pageCount: 1 });
+      expect(await readFile(join(site, 'pagefind/fragment/en.pf_fragment'), 'utf8')).toBe('fragment');
+      expect(await readFile(join(site, 'pagefind/pagefind.js'), 'utf8')).toBe('x');
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
 
   it.each([
     ['create', /create failed/],
