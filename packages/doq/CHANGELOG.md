@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
 
 Analog 3 support, and three content failures that shipped broken documentation after a successful build. No existing export, configuration key, frontmatter key, route or `--host-docs-*` token changed.
 
