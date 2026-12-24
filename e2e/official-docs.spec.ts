@@ -184,6 +184,8 @@ test.describe('E2E-100 the official site documents Doqs with Doqs', () => {
   test('DX-015: reduced motion and keyboard operation', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${docs}/getting-started`);
+    // The keyboard shortcut below exists once the page is hydrated.
+    await page.waitForLoadState('networkidle');
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
     // The skip link is the first stop and moves focus to the routed content (a fragment that exists on every page).
     await page.keyboard.press(nextFocusKey(page));
