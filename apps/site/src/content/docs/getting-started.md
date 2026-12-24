@@ -16,6 +16,9 @@ Run this in your Analog application, with your package manager:
 > [!NOTE]
 > Doqs does not create an Angular project. No Analog application yet? Create one with `npm create analog@latest` first.
 
+> [!IMPORTANT]
+> `npm create analog@latest` installs Analog 3, which needs `@doqs/analog` 0.17 or later. Doqs 0.16 and earlier support Analog 2.9 only: with Analog 3 the build succeeds and every page renders as not found.
+
 ## Quick path
 
 :::steps

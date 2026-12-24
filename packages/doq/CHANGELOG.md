@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Three content failures that shipped broken documentation after a successful build. No export, configuration key, frontmatter key, route or `--host-docs-*` token changed.
+Analog 3 support, and three content failures that shipped broken documentation after a successful build. No export, configuration key, frontmatter key, route or `--host-docs-*` token changed.
 
 ### Fixed
 
@@ -10,9 +10,11 @@ Three content failures that shipped broken documentation after a successful buil
 - **A list or an object in those keys stops the build and names the file.** At run time, for example under `vite dev`, the value counts as missing, so only that page is affected.
 - **A page without a title renders with its file name**, as documented, instead of "Documentation page not found".
 - **`::demo[button]` and `demo: button` mount the application's own `button` demo.** The deprecated built-in example only answers when the application registers none.
+- **The search index is always written whole.** On Windows, Pagefind sometimes answered before its files had reached the disk, and `doq-search` stopped the build with "incomplete bundle". Doqs now writes the files itself.
 
 ### Added
 
+- **Analog 3.** The peer range of `@analogjs/content` is `^2.9.2 || ^3.2.1`. Analog 3 loads a Markdown file as `{ default, metadata }` instead of one string, which made every page say "Documentation page not found". `doqDeterministicMarkdown()` is still needed: repeated Analog 3 builds without it give duplicate headings wrong ids.
 - `doq doctor --build` checks that every prerendered page contains its document (`build.documents`), and fails on an empty shell or a "not found" page. `doq doctor` reports lists and objects used as text (`content.text`).
 
 ## 0.16.0

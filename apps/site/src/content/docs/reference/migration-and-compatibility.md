@@ -5,6 +5,10 @@ group: Reference
 order: 30
 ---
 
+## Upgrading to 0.17
+
+- Analog 3 (3.2.1 or later) is supported next to Analog 2.9; nothing changes in the Doqs configuration. Move the application with Analog's own migration, which adds the `angular()` and `nitro()` plugins, and keep `doqDeterministicMarkdown()`: the heading race exists in Analog 3 too.
+
 ## Upgrading to 0.16
 
 - `doq-search` no longer deletes its output directory. If a bundle from 0.15 or earlier survives between your builds, run once with `--migrate-legacy`. A directory with other files in it is refused: move them out.
@@ -18,6 +22,7 @@ order: 30
 | --- | --- |
 | Angular 21.2, TypeScript 5.9, Analog 2.9 | Unit, component, contract, end-to-end and tarball-consumer suites |
 | Angular 22.1, TypeScript 6.0, Analog 2.9 | A focused smoke suite against the packed tarball: strict peers, `doq-api check`, `doq-search`, prerender, hydration, navigation, search, versions |
+| Angular 22.1, TypeScript 6.0, Analog 3.2.1 | The same smoke suite, a newly initialized application loaded in Chromium, and repeated builds with and without `doqDeterministicMarkdown()` |
 | Zoneless Angular | Both environments run without Zone.js |
 | Zone.js (Angular 21) | The embedded consumer with `zone.js` and `provideZoneChangeDetection()`: routing, playground inputs and outputs, search, versions, hydration |
 | Real sites | Angular Movement and Volt UI, built with Doqs pages at their original URLs (disposable clones, Angular 22, zoneless) |
@@ -30,7 +35,7 @@ Node.js `^20.19 || ^22.12 || >=24`.
 
 Since 0.14, the document route resolves its Markdown before `DoqDocsComponent` creates its first view. On a direct production load, Angular hydrates the prerendered documentation root, article and heading in place; the browser tests verify node identity rather than only comparing final HTML. The checks cover Showcase A and B, the official site, Spanish and Arabic RTL catalogs, an archived version, and packed Angular 21 embedded/docs-first and Angular 22 embedded consumers. Client navigation, Back/Forward, focus and the unknown-page state are covered separately.
 
-Hydration does not prevent the intermittent upstream Analog client/SSR compilation race described in the changelog. `doq doctor --build` detects a bundle that needs an unavailable Angular JIT compiler. The Analog live SSR 404 limitation also remains unchanged.
+Hydration does not prevent the intermittent upstream Analog client/SSR compilation race described in the changelog. `doq doctor --build` detects a bundle that needs an unavailable Angular JIT compiler. A live Analog server needs [one provider](/docs/operations/deployment-and-ci#a-live-server-and-404) to answer 404 for an unknown page.
 
 ## Not verified
 

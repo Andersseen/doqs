@@ -9,6 +9,20 @@
  */
 export const analogPin = '2.9.2';
 
+/** Analog 3, as `npm create analog@latest` installs it: separate plugins, Nitro 3, and the Markdown tools as peers. */
+export const analog3Pin = '3.2.1';
+
+export const analog3Dependencies = {
+  dependencies: {
+    'front-matter': '^4.0.2',
+    marked: '^18.0.0',
+    'marked-gfm-heading-id': '^4.1.3',
+    'marked-highlight': '^2.2.3',
+    'marked-mangle': '^1.1.12',
+  },
+  devDependencies: { '@analogjs/vite-plugin-nitro': analog3Pin },
+};
+
 export const analogOverrides = {
   '@analogjs/content': analogPin,
   '@analogjs/router': analogPin,

@@ -1,5 +1,5 @@
 /**
- * One cell of the Angular compatibility matrix: `pnpm verify:compat --angular=21|22`.
+ * One cell of the compatibility matrix: `pnpm verify:compat --angular=21|22 [--analog=3]` (Analog 2.9 by default).
  *
  * Builds an independent docs-first consumer from the packed tarball with the requested Angular major (22 also installs
  * TypeScript 6, the only range Angular 22 supports; peers are checked strictly), which runs the installed `doq-api check`
@@ -14,8 +14,9 @@ import { resolve } from 'node:path';
 
 const repo = resolve(import.meta.dirname, '..');
 const angular = process.argv.find((arg) => arg.startsWith('--angular='))?.slice('--angular='.length);
-if (angular !== '21' && angular !== '22') {
-  console.error('usage: node scripts/compat.ts --angular=21|22 [dir]');
+const analog = process.argv.find((arg) => arg.startsWith('--analog='))?.slice('--analog='.length) ?? '2';
+if ((angular !== '21' && angular !== '22') || (analog !== '2' && analog !== '3')) {
+  console.error('usage: node scripts/compat.ts --angular=21|22 [--analog=2|3] [dir]');
   process.exit(2);
 }
 const { version } = JSON.parse(await readFile(resolve(repo, 'packages/doq/package.json'), 'utf8')) as {
@@ -23,14 +24,16 @@ const { version } = JSON.parse(await readFile(resolve(repo, 'packages/doq/packag
 };
 const tarball = resolve(repo, `artifacts/doqs-analog-${version}.tgz`);
 const dir = resolve(
-  process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? resolve(tmpdir(), `doq-compat-ng${angular}`),
+  process.argv.slice(2).find((arg) => !arg.startsWith('--')) ??
+    resolve(tmpdir(), `doq-compat-ng${angular}${analog === '3' ? '-analog3' : ''}`),
 );
 
+const cell = `Angular ${angular}, Analog ${analog === '3' ? '3' : '2.9'}`;
 const step = (label: string, command: string, args: string[], env: NodeJS.ProcessEnv = {}) => {
-  console.log(`\n=== compat Angular ${angular}: ${label}`);
+  console.log(`\n=== compat ${cell}: ${label}`);
   const status = spawnSync(command, args, { cwd: repo, stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1;
   if (status !== 0) {
-    console.error(`compat Angular ${angular}: "${label}" failed (exit ${status})`);
+    console.error(`compat ${cell}: "${label}" failed (exit ${status})`);
     process.exit(status);
   }
 };
@@ -41,6 +44,7 @@ step('consumer from the packed tarball (strict peers, doq-api check, doq-search,
   dir,
   '--app=showcase-b',
   `--angular=${angular}`,
+  `--analog=${analog}`,
 ]);
 step('static output integrity', 'node', [
   'scripts/docs-check.ts',
@@ -52,4 +56,4 @@ step('Angular integration smoke suite', 'pnpm', ['exec', 'playwright', 'test', '
   DOQ_COMPAT_ANGULAR: angular,
   PLAYWRIGHT_BROWSERS_PATH: process.env['PLAYWRIGHT_BROWSERS_PATH'] ?? '0',
 });
-console.log(`\ncompat Angular ${angular}: PASS (${dir})`);
+console.log(`\ncompat ${cell}: PASS (${dir})`);

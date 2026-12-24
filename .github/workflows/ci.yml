@@ -232,7 +232,7 @@ jobs:
         run: pnpm verify:determinism --builds=3 --docs=60 --control
 
   compat:
-    name: Angular ${{ matrix.angular }} compatibility
+    name: Angular ${{ matrix.angular }}${{ matrix.analog == '3' && ' and Analog 3' || '' }} compatibility
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -240,6 +240,11 @@ jobs:
       matrix:
         # 21: the primary environment of the repository (also covered by the full suite). 22: Angular 22 with TypeScript 6.
         angular: ['21', '22']
+        analog: ['2']
+        include:
+          # What `npm create analog@latest` installs today.
+          - angular: '22'
+            analog: '3'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -253,11 +258,11 @@ jobs:
       - uses: ./.github/actions/playwright-browsers
         with:
           browsers: chromium
-      - run: pnpm verify:compat --angular=${{ matrix.angular }}
+      - run: pnpm verify:compat --angular=${{ matrix.angular }} --analog=${{ matrix.analog }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces-compat-${{ matrix.angular }}
+          name: playwright-traces-compat-${{ matrix.angular }}-${{ matrix.analog }}
           retention-days: 7
           path: |
             test-results

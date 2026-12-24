@@ -9,7 +9,7 @@ export interface FakeDoc {
 }
 
 /** Test-controlled stand-in for Analog's build-time content glob (the only mocked boundary). */
-export const contentState: { docs: FakeDoc[] } = { docs: [] };
+export const contentState: { docs: FakeDoc[]; analog3?: boolean } = { docs: [] };
 
 export function fileList() {
   return contentState.docs.map((doc) => ({
@@ -20,13 +20,15 @@ export function fileList() {
 }
 
 export function fileMap(): Record<string, () => Promise<string>> {
+  // Typed as Analog 2 declares it; Analog 3 resolves the same map to modules.
   return Object.fromEntries(
     contentState.docs.map((doc) => {
       const front = Object.entries(doc.attributes ?? {})
         .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
         .join('\n');
       // Analog re-keys its loader map by the frontmatter slug, so mirror that.
-      return [`/src/content/${doc.directory ?? 'docs'}/${doc.attributes?.['slug'] ?? doc.source}.md`, async () => `---\n${front}\n---\n${doc.body ?? ''}`];
+      return [`/src/content/${doc.directory ?? 'docs'}/${doc.attributes?.['slug'] ?? doc.source}.md`, async () =>
+        (contentState.analog3 ? { default: doc.body ?? '', metadata: doc.attributes ?? {} } : `---\n${front}\n---\n${doc.body ?? ''}`) as string];
     }),
   );
 }

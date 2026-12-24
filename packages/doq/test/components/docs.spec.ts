@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { describe, expect, it } from 'vitest';
-import { FakeDoc } from './content-state';
+import { contentState, FakeDoc } from './content-state';
 import { HostDemoComponent, HostDocSlotComponent } from './demos';
 import { renderDocs } from './harness';
 
@@ -69,6 +69,21 @@ describe('DoqDocsComponent', () => {
     expect(container.querySelector('.doq-breadcrumb')?.textContent).toContain('release-notes');
     expect(screen.getByRole('link', { name: 'release-notes' }).getAttribute('href')).toBe('/docs/guides/release-notes');
     await waitFor(() => expect(TestBed.inject(Title).getTitle()).toBe('release-notes · Documentation'));
+  });
+
+  it('COMP-149: renders the content modules of Analog 3, { default, metadata }, like the text of Analog 2', async () => {
+    contentState.analog3 = true;
+    try {
+      const { router, fixture } = await renderDocs({ docs, url: '/docs/intro' });
+      expect(await screen.findByRole('heading', { level: 1, name: 'Introduction' })).toBeTruthy();
+      expect(screen.getByText('Intro body')).toBeTruthy();
+      expect(screen.getByText('Start here')).toBeTruthy();
+      await router.navigateByUrl('/docs/guides/install');
+      await fixture.whenStable();
+      expect(await screen.findByText('Install body')).toBeTruthy();
+    } finally {
+      contentState.analog3 = false;
+    }
   });
 
   it('COMP-148: a numeric title is text, and it does not empty the other pages', async () => {

@@ -3,9 +3,10 @@
  * tarball, `doq doctor` reports the real gaps, `doq init` scaffolds, the printed snippets are applied the way a developer would,
  * `doq doctor` then passes, and a production build prerenders and indexes the documentation.
  *
- *   node scripts/init-consumer.ts [tarball] [outDir] [--mode=embedded|docs-first] [--angular=21|22] [--analog=<version>]
+ *   node scripts/init-consumer.ts [tarball] [outDir] [--mode=embedded|docs-first] [--angular=21|22] [--analog=3|<version>]
  *
  * outDir defaults to $DOQ_INIT_CONSUMER_DIR or <tmp>/doq-init-consumer-<mode>[-ng22]. No workspace links, no repository sources.
+ * --analog=3 builds the host the way `npm create analog@latest` does: Analog 3 with separate angular() and nitro() plugins.
  * --analog=<version> pins the Analog packages exactly (diagnostics only; strict peers are relaxed because the pin may
  * be older than the range Doqs supports).
  */
@@ -14,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { analogPin, angular22Range } from './analog-pin.ts';
+import { analog3Dependencies, analog3Pin, analogPin, angular22Range } from './analog-pin.ts';
 import { buildAot } from './aot-guard.ts';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -25,9 +26,10 @@ const mode = flag('mode') ?? 'embedded';
 const angular = flag('angular') ?? '21';
 if (mode !== 'embedded' && mode !== 'docs-first') throw new Error(`Unknown --mode=${mode}`);
 if (angular !== '21' && angular !== '22') throw new Error(`Unknown --angular=${angular}`);
-const analog = flag('analog');
+const analog3 = flag('analog') === '3';
+const analog = analog3 ? undefined : flag('analog');
 if (analog !== undefined && !/^\d+\.\d+\.\d+$/.test(analog)) throw new Error(`Unknown --analog=${analog}`);
-const analogRange = analog ?? analogPin;
+const analogRange = analog ?? (analog3 ? analog3Pin : analogPin);
 const { version } = JSON.parse(await readFile(resolve(repo, 'packages/doq/package.json'), 'utf8')) as {
   version: string;
 };
@@ -35,7 +37,10 @@ const tarball = resolve(positional[0] ?? `artifacts/doqs-analog-${version}.tgz`)
 const outDir = resolve(
   positional[1] ??
     process.env['DOQ_INIT_CONSUMER_DIR'] ??
-    resolve(tmpdir(), `doq-init-consumer-${mode}${angular === '22' ? '-ng22' : ''}${analog ? `-analog${analog}` : ''}`),
+    resolve(
+      tmpdir(),
+      `doq-init-consumer-${mode}${angular === '22' ? '-ng22' : ''}${flag('analog') ? `-analog${flag('analog')}` : ''}`,
+    ),
 );
 if (outDir === repo || outDir.startsWith(`${repo}/`))
   throw new Error(`The consumer must live outside the repository: ${outDir}`);
@@ -120,16 +125,21 @@ await write(
   page('page', mode === 'embedded' ? 'Acme home' : 'About Acme'),
 );
 await write('src/styles.css', 'body { font-family: system-ui, sans-serif; }\n');
+// Analog 3 no longer adds the Angular and Nitro plugins itself.
+const separateImports = analog3
+  ? "import angular from '@analogjs/vite-plugin-angular';\nimport nitro from '@analogjs/vite-plugin-nitro';\n"
+  : '';
+const separatePlugins = analog3 ? ', angular(), nitro()' : '';
 const hostRoutes = mode === 'embedded' ? "['/']" : "['/about']";
 await write(
   'vite.config.ts',
   `import { defineConfig } from 'vite';
 import analog from '@analogjs/platform';
-
+${separateImports}
 export default defineConfig({
   build: { target: ['es2022'] },
   resolve: { mainFields: ['module'] },
-  plugins: [analog({ ssr: true, static: true, prerender: { routes: async () => ${hostRoutes} } })],
+  plugins: [analog({ ssr: true, static: true, prerender: { routes: async () => ${hostRoutes} } })${separatePlugins}],
 });
 `,
 );
@@ -155,6 +165,7 @@ await write(
         h3: '^1.13.0',
         rxjs: '~7.8.0',
         tslib: '^2.3.0',
+        ...(analog3 ? analog3Dependencies.dependencies : {}),
       },
       devDependencies: {
         '@analogjs/platform': analogRange,
@@ -164,6 +175,7 @@ await write(
         '@angular/compiler-cli': ng('^21.2.2'),
         typescript: angular === '22' ? '~6.0.0' : '~5.9.3',
         vite: '^8.0.0',
+        ...(analog3 ? analog3Dependencies.devDependencies : {}),
       },
     },
     null,
@@ -228,7 +240,7 @@ const hostPrerender =
     : prerenderLine;
 const vite = `import { defineConfig } from 'vite';
 import analog from '@analogjs/platform';
-${[...imports('prerender'), ...imports('deterministic-markdown')].join('\n')}
+${separateImports}${[...imports('prerender'), ...imports('deterministic-markdown')].join('\n')}
 
 export default defineConfig({
   build: { target: ['es2022'] },
@@ -239,7 +251,7 @@ export default defineConfig({
       static: true,
       ${highlighterLine}
       ${hostPrerender}
-    }),
+    })${separatePlugins},
     doqDeterministicMarkdown(),
   ],
 });

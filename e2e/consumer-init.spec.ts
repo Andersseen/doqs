@@ -11,6 +11,7 @@ const cases = [
   { name: 'embedded, Angular 21', app: apps.initEmbedded, angular: '21', embedded: true },
   { name: 'docs-first, Angular 21', app: apps.initDocsFirst, angular: '21', embedded: false },
   { name: 'embedded, Angular 22', app: apps.initEmbeddedNg22, angular: '22', embedded: true },
+  { name: 'embedded, Angular 22, Analog 3', app: apps.initEmbeddedAnalog3, angular: '22', embedded: true },
 ] as const;
 
 const requestsTo = (page: import('@playwright/test').Page, pattern: RegExp): string[] => {
