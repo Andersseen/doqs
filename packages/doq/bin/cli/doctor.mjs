@@ -1,5 +1,5 @@
 // `doq doctor`: read-only diagnosis of the Doqs integration in a consumer project. Never executes project code.
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { CliError, exists, parseFrontmatter, readText, rel, walk } from './source.mjs';
 import { CONCURRENT_BUILD_RACE, inspectProject, publicPath, readInstalled, readPackage } from './project.mjs';
 import { satisfies } from './semver.mjs';
@@ -13,14 +13,30 @@ export const STATUS = ['FAIL', 'WARN', 'UNKNOWN', 'PASS'];
 
 const finding = (id, status, check, found, why, fix, path) => ({ id, status, check, found, why, ...(fix ? { fix } : {}), ...(path ? { path } : {}) });
 
+/** Relative `.md` targets of the links in a document, without those in code. */
+function relativeMarkdownLinks(text) {
+  const prose = text.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm, '').replace(/(`+)(?:(?!\1)[\s\S])*?\1/g, '');
+  const targets = [];
+  for (const match of prose.matchAll(/(?:\]\(\s*<?|^ {0,3}\[[^\]]+\]:\s*<?|<a\b[^>]*\shref=["'])([^\s)>"'?#]+\.md)(?=[\s)>"'?#]|$)/gim)) {
+    if (/^([a-z][a-z0-9+.-]*:|\/)/i.test(match[1])) continue;
+    try { targets.push(decodeURIComponent(match[1])); } catch { targets.push(match[1]); }
+  }
+  return targets;
+}
+
 async function analyzeContent(root, srcDir, directory, basePath, reserved) {
   const dir = join(root, srcDir, 'content', directory);
   const files = await walk(dir, name => name.endsWith('.md'));
   const routes = new Map();
-  const issues = { noFrontmatter: [], unclosed: [], noTitle: [], badText: [], badSlug: [], badOrder: [], duplicates: [], reserved: [] };
+  const issues = { noFrontmatter: [], unclosed: [], noTitle: [], badText: [], badSlug: [], badOrder: [], badLinks: [], duplicates: [], reserved: [] };
   for (const file of files) {
     const name = rel(root, file);
-    const parsed = parseFrontmatter((await readText(file)) ?? '');
+    const text = (await readText(file)) ?? '';
+    const parsed = parseFrontmatter(text);
+    for (const target of relativeMarkdownLinks(text)) {
+      const linked = resolve(dirname(file), target);
+      if (rel(join(root, srcDir, 'content'), linked).startsWith('..') || !(await exists(linked))) issues.badLinks.push(`${name} (${target})`);
+    }
     if (parsed.state === 'none') issues.noFrontmatter.push(name);
     if (parsed.state === 'unclosed') issues.unclosed.push(name);
     if (parsed.state === 'ok' && !parsed.attributes.title) issues.noTitle.push(name);
@@ -149,6 +165,7 @@ export async function runDoctor(options) {
       report('content.title', 'WARN', 'Documents have a title', issues.noTitle, 'Navigation and page titles fall back to the file name.', 'Add a "title:" frontmatter key.');
       report('content.text', 'FAIL', 'Title, description and group are text', issues.badText, 'A list or an object cannot be shown, and the build rejects the file.', 'Write the value as text, in quotes if it starts with a bracket.');
       report('content.order', 'WARN', 'Numeric order', issues.badOrder, 'A non-numeric order is ignored and the page sorts last.', 'Use a number such as "order: 10".');
+      report('content.links', 'WARN', 'Links to Markdown files', issues.badLinks, 'Doqs turns a relative link to a .md file into its public URL; this file does not exist, so the link goes nowhere.', 'Fix the path; it is relative to the file that contains the link.');
       report('content.slugs', 'FAIL', 'Valid slugs', issues.badSlug, 'Slugs may contain letters, numbers, "_", "-" and "~" only.', 'Rename the file or fix the "slug:" key.');
       report('content.duplicate-routes', 'FAIL', 'Unique canonical routes', issues.duplicates, 'Two documents on one URL fail the build.', 'Change one slug or file name.');
       if (paths?.versioning) report('content.reserved-segment', 'FAIL', 'Slugs avoid the version prefix', issues.reserved, 'The first path segment "v" is reserved for archived versions.', 'Rename the document or set versioning.pathSegment.');

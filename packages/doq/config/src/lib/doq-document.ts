@@ -107,6 +107,24 @@ function prerenderSource(file: { name: string; relativePath?: string; path?: str
   return [file.path, file.relativePath, `${file.name}${file.extension ? `.${file.extension}` : ''}`].filter(Boolean).join('/');
 }
 
+interface NodeFs { readdirSync(path: string): string[]; readFileSync(path: string, encoding: 'utf8'): string }
+
+/**
+ * Analog 2 hands over an empty `name` for a file name with more than one dot (`v1.2.md`), so the file is looked up on disk
+ * by its content. Only runs while a build is failing; without file access the document title identifies the page instead.
+ */
+function namelessSource(file: { relativePath?: string; path?: string; content?: string; attributes?: { slug?: unknown; title?: unknown } }): string {
+  const directory = [file.path, file.relativePath].filter(Boolean).join('/');
+  try {
+    const node = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process;
+    const fs = node?.getBuiltinModule?.('node:fs') as NodeFs | undefined;
+    const found = fs?.readdirSync(directory).find(name => /\..*\.|^\./.test(name) && fs.readFileSync(`${directory}/${name}`, 'utf8') === file.content);
+    if (found) return `${directory}/${found}`;
+  } catch { /* The directory is not relative to the working directory, or it cannot be read. */ }
+  const title = doqText(file.attributes?.title);
+  return `a file in ${directory || 'the content directory'}${title ? ` titled "${title}"` : ''}`;
+}
+
 /** Build the static URL for one file supplied by Analog's recursive content prerender route. */
 export function doqPrerenderRoute(
   file: { name: string; relativePath?: string; attributes?: { slug?: unknown } },
@@ -123,10 +141,16 @@ export function doqPrerenderRoute(
     if (typeof customSlug !== 'string' || !customSlug.trim()) throw new Error(`Doq: invalid empty slug in prerender entry "${file.name}".`);
     slug = customSlug.trim().replace(/^\/+|\/+$/g, '');
   } else {
+    if (!file.name) {
+      const source = namelessSource(file);
+      // Other files in a content folder (`.DS_Store`, `diagram.v2.png`) were never pages; below the root they stay ignored.
+      const page = source.endsWith('.md') || !!doqText((file.attributes as { title?: unknown } | undefined)?.title);
+      if (page || !file.relativePath) throw new Error(`Doq: the name of ${source} cannot become a URL. Remove the extra dots ("v1.2.md" → "v1-2.md") or set "slug:" in its frontmatter.`);
+    }
     slug = [file.relativePath, file.name].filter(Boolean).join('/').replace(/\/index$/, '');
   }
   if (!slug || slug.split('/').some(part => !/^[\p{L}\p{N}_~-]+$/u.test(part))) {
-    throw new Error(`Doq: invalid prerender slug "${slug}" for "${file.name}".`);
+    throw new Error(`Doq: invalid prerender slug "${slug}" for "${prerenderSource(file)}"; use letters, numbers, "_", "-" or "~" in the file name or in "slug:".`);
   }
   if (reservedSegment && slug.split('/')[0] === reservedSegment) {
     throw new Error(`Doq: slug "${slug}" for "${file.name}" collides with the reserved archive prefix "${reservedSegment}/".`);

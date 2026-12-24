@@ -23,3 +23,5 @@ export class VantaAlertComponent {
 ```
 
 [View source](https://example.invalid/vanta/blob/v1.9.0/vanta-ui-v1/src/vanta-alert.component.ts#L14-L21)
+
+Colors come from [the legacy palette](./legacy-theming.md#overriding-tokens).

@@ -285,6 +285,16 @@ describe('UNIT-074 doq doctor', () => {
     expect(status(result, 'content.order')).toBe('WARN');
   });
 
+  it('warns about links to Markdown files that do not exist, and ignores code, URLs and absolute paths', async () => {
+    await healthy();
+    await write('src/content/docs/guides/a.md', '---\ntitle: A\n---\n[ok](../introduction.md#x) [ok](./b.md "t") [site](https://a.dev/x.md) [file](/llms.md)\n\n`[code](./no.md)`\n\n```md\n[code](./no.md)\n```\n\n[ref]: ./b.md\n');
+    await write('src/content/docs/guides/b.md', '---\ntitle: B\n---\n');
+    expect(status(await runDoctor(doctorOptions()), 'content.links')).toBe('PASS');
+    await write('src/content/docs/guides/b.md', '---\ntitle: B\n---\n[gone](./gone.md) [out](../../../../README.md)\n\n[ref]: ./gone-too.md\n');
+    const finding = (await runDoctor(doctorOptions())).findings.find(item => item.id === 'content.links');
+    expect(finding).toMatchObject({ status: 'WARN', found: 'src/content/docs/guides/b.md (./gone.md), src/content/docs/guides/b.md (../../../../README.md), src/content/docs/guides/b.md (./gone-too.md)' });
+  });
+
   it('warns about a missing deterministic plugin and fails a missing prerender entry', async () => {
     await healthy();
     await write('vite.config.ts', "analog({ content: { highlighter: 'prism' } });\n");

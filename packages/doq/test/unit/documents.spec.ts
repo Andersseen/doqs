@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DoqDocument,
@@ -183,6 +186,37 @@ describe('UNIT-006 doqPrerenderRoute', () => {
   it.each(['title', 'description', 'group'])('fails the build and names the file when %s is an object or a list', (key) => {
     const entry = { name: 'install', extension: 'md', path: 'src/content/docs', relativePath: 'guides', attributes: { [key]: ['a'] } };
     expect(() => doqPrerenderRoute(entry)).toThrow(`Doq: "${key}" must be text in src/content/docs/guides/install.md`);
+  });
+
+  describe('a file name with more than one dot, which Analog 2 hands over with an empty name', () => {
+    const content = '---\ntitle: Release notes\n---\n\nText.\n';
+    const entry = (relativePath: string, path: string, text = content) => ({ name: '', extension: '', path, relativePath, content: text, attributes: text === content ? { title: 'Release notes' } : {} });
+
+    it.each(['', 'guides'])('names the file on disk (folder "%s")', async (relativePath) => {
+      const directory = await mkdtemp(join(tmpdir(), 'doq-dots-'));
+      try {
+        await mkdir(join(directory, relativePath), { recursive: true });
+        await writeFile(join(directory, relativePath, 'v1.1.md'), 'another file');
+        await writeFile(join(directory, relativePath, 'v1.2.md'), content);
+        expect(() => doqPrerenderRoute(entry(relativePath, directory))).toThrow(`the name of ${[directory, relativePath, 'v1.2.md'].filter(Boolean).join('/')} cannot become a URL`);
+        await writeFile(join(directory, relativePath, 'diagram.v2.svg'), '<svg/>');
+        if (relativePath) expect(doqPrerenderRoute(entry(relativePath, directory, '<svg/>'))).toBe('/docs/guides');
+      } finally {
+        await rm(directory, { recursive: true });
+      }
+    });
+
+    it('falls back to the folder and the title when the file cannot be read', () => {
+      expect(() => doqPrerenderRoute(entry('guides', 'nowhere/docs'))).toThrow('a file in nowhere/docs/guides titled "Release notes"');
+    });
+
+    it('keeps an explicit slug working', () => {
+      expect(doqPrerenderRoute({ ...entry('', 'nowhere/docs'), attributes: { slug: 'v1-2' } })).toBe('/docs/v1-2');
+    });
+  });
+
+  it('names the file whose slug is invalid (Analog 3 keeps the dot in the name)', () => {
+    expect(() => doqPrerenderRoute({ name: 'v1.2', extension: 'md', path: 'src/content/docs' } as { name: string })).toThrow('src/content/docs/v1.2.md');
   });
 
   it('accepts scalar frontmatter text', () => {
