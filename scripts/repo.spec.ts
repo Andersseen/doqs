@@ -153,3 +153,13 @@ describe('UNIT-009 agent instructions have one canonical source', () => {
     }
   });
 });
+
+describe('UNIT-186 verify:change works on a fresh clone', () => {
+  it('builds the library before the tests that import it', async () => {
+    const source = await read('scripts/verify.ts');
+    const at = (step: string) => source.indexOf(`pnpm('${step}')`);
+    expect(at('build:doq')).toBeGreaterThan(-1);
+    expect(at('build:doq')).toBeLessThan(at('test:unit'));
+    expect(at('build:doq')).toBeLessThan(at('test:components'));
+  });
+});
