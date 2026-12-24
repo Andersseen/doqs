@@ -25,6 +25,30 @@ Serve `dist/analog/public`. Each prerendered route is an `index.html` in its own
 
 `doq-search` replaces only a bundle it wrote itself (`.doq-search.json` lists its files). If your output directory survives between builds and holds a bundle from `@doqs/analog` 0.15 or earlier, run `doq-search index <siteDir> --migrate-legacy` once. Any other file in the directory stops the run and nothing is changed.
 
+## A live server and 404
+
+A static host answers 404 for a page that was not prerendered. With a live server (`static: false`), Doqs sets the status through Angular's `RESPONSE_INIT`, which neither Analog 2.9 nor Analog 3 reads, so an unknown documentation URL shows the "not found" page with status 200. Connect the two in the server configuration:
+
+:::code src/app/app.config.server.ts
+
+```ts
+import { ApplicationConfig, inject, mergeApplicationConfig, RESPONSE_INIT } from '@angular/core';
+import { provideServerRendering } from '@angular/platform-server';
+import { RESPONSE } from '@analogjs/router/tokens';
+import { appConfig } from './app.config';
+
+const responseInit = () => {
+  const response = inject(RESPONSE, { optional: true });
+  return response && { set status(code: number) { response.statusCode = code; } };
+};
+
+const serverConfig: ApplicationConfig = {
+  providers: [provideServerRendering(), { provide: RESPONSE_INIT, useFactory: responseInit }],
+};
+
+export const config = mergeApplicationConfig(appConfig, serverConfig);
+```
+
 ## Checks for CI
 
 :::steps

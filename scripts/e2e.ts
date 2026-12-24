@@ -71,6 +71,14 @@ const initConsumers = [
     angular: '22',
     dir: resolve(process.env['DOQ_INIT_EMBEDDED_NG22_DIR'] ?? resolve(tmpdir(), 'doq-init-consumer-embedded-ng22')),
   },
+  {
+    mode: 'embedded',
+    angular: '22',
+    analog: '3',
+    dir: resolve(
+      process.env['DOQ_INIT_EMBEDDED_ANALOG3_DIR'] ?? resolve(tmpdir(), 'doq-init-consumer-embedded-ng22-analog3'),
+    ),
+  },
 ];
 if (!skipConsumer) {
   const { version } = JSON.parse(await readFile(resolve(repo, 'packages/doq/package.json'), 'utf8')) as {
@@ -106,6 +114,7 @@ if (!skipConsumer) {
         consumer.dir,
         `--mode=${consumer.mode}`,
         ...('angular' in consumer ? [`--angular=${consumer.angular}`] : []),
+        ...('analog' in consumer ? [`--analog=${consumer.analog}`] : []),
       ]);
       if (status !== 0) process.exit(status);
     }
@@ -129,6 +138,7 @@ const status = run(process.execPath, [pnpmEntrypoint, 'exec', 'playwright', 'tes
   DOQ_INIT_EMBEDDED_DIR: initConsumers[0]!.dir,
   DOQ_INIT_DOCS_FIRST_DIR: initConsumers[1]!.dir,
   DOQ_INIT_EMBEDDED_NG22_DIR: initConsumers[2]!.dir,
+  DOQ_INIT_EMBEDDED_ANALOG3_DIR: initConsumers[3]!.dir,
   ...(skipConsumer ? { E2E_SKIP_CONSUMER: '1' } : {}),
 });
 process.exit(status);

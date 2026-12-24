@@ -40,7 +40,7 @@
     "verify:package": "node scripts/verification/package.ts",
     "verify:public-api": "node scripts/public-api.ts check",
     "public-api:update": "node scripts/public-api.ts update",
-    "verify:init": "node scripts/init-consumer.ts && node scripts/init-consumer.ts --mode=docs-first && node scripts/init-consumer.ts --angular=22",
+    "verify:init": "node scripts/init-consumer.ts && node scripts/init-consumer.ts --mode=docs-first && node scripts/init-consumer.ts --angular=22 && node scripts/init-consumer.ts --angular=22 --analog=3",
     "verify:adoption": "node scripts/adoption.ts --test",
     "verify:adoption:routes": "node scripts/adoption-routes.ts --test",
     "verify:adoption:volt": "node scripts/adoption-volt.ts --test",

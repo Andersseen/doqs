@@ -50,6 +50,14 @@ export const apps = {
       'dist/analog/public',
     ),
   },
+  // Embedded on Angular 22 and Analog 3, as `npm create analog@latest` installs them (`init-consumer.ts --angular=22 --analog=3`).
+  initEmbeddedAnalog3: {
+    url: 'http://127.0.0.1:4289',
+    root: resolve(
+      process.env.DOQ_INIT_EMBEDDED_ANALOG3_DIR ?? resolve(tmpdir(), 'doq-init-consumer-embedded-ng22-analog3'),
+      'dist/analog/public',
+    ),
+  },
   initDocsFirst: {
     url: 'http://127.0.0.1:4283',
     root: resolve(
@@ -168,6 +176,7 @@ export default defineConfig({
           server(apps.initEmbedded, 4282),
           server(apps.initDocsFirst, 4283),
           server(apps.initEmbeddedNg22, 4288),
+          server(apps.initEmbeddedAnalog3, 4289),
         ]
       : []),
     ...(withAdoption ? [server(apps.adoption, 4278)] : []),

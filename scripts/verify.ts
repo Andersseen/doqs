@@ -70,6 +70,7 @@ if (mode === 'full') {
     { name: 'pnpm verify:determinism --control', args: ['verify:determinism', '--builds=3', '--docs=60', '--control'] },
     { name: 'pnpm verify:compat --angular=21', args: ['verify:compat', '--angular=21'] },
     { name: 'pnpm verify:compat --angular=22', args: ['verify:compat', '--angular=22'] },
+    { name: 'pnpm verify:compat --angular=22 --analog=3', args: ['verify:compat', '--angular=22', '--analog=3'] },
     {
       name: 'pnpm verify:mvp (with tarball consumer)',
       args: ['verify:mvp'],

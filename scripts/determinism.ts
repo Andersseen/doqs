@@ -1,7 +1,7 @@
 /**
  * Repeated clean builds of a stress consumer must agree on every heading id.
  *
- *   node scripts/determinism.ts [--builds=5] [--docs=60] [--app=showcase-a|showcase-b] [--control]
+ *   node scripts/determinism.ts [--builds=5] [--docs=60] [--app=showcase-a|showcase-b] [--analog=3] [--control]
  *
  * It builds an independent consumer from the packed tarball (consumer.ts) with generated documents that repeat headings,
  * adds an asynchronous Markdown step so renders really interleave, then runs `vite build` from a clean output K times.
@@ -22,9 +22,11 @@ const arg = (name: string, fallback: string) =>
 const builds = Number(arg('builds', '5'));
 const docs = Number(arg('docs', '60'));
 const app = arg('app', 'showcase-a');
+const analog = arg('analog', '2');
 const control = process.argv.includes('--control');
 const outDir = resolve(
-  process.env['DOQ_DETERMINISM_DIR'] ?? join(tmpdir(), `doq-determinism-${app}${control ? '-control' : ''}`),
+  process.env['DOQ_DETERMINISM_DIR'] ??
+    join(tmpdir(), `doq-determinism-${app}${analog === '2' ? '' : `-analog${analog}`}${control ? '-control' : ''}`),
 );
 const { version } = JSON.parse(await readFile(resolve(repo, 'packages/doq/package.json'), 'utf8')) as {
   version: string;
@@ -42,6 +44,7 @@ const run = (command: string, args: string[], cwd: string, quiet = false) =>
 const consumerFlags = [
   `--app=${app}`,
   `--stress=${docs}`,
+  `--analog=${analog}`,
   '--skip-api',
   '--slow-markdown',
   ...(control ? ['--without-deterministic-markdown'] : []),

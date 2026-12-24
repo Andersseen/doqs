@@ -50,7 +50,7 @@ Doqs publishes its peer ranges in `package.json`, and `doq doctor` checks the ve
 | --- | --- |
 | Node.js | `^20.19.0 \|\| ^22.12.0 \|\| >=24.0.0` |
 | Angular | `^21.2.2 \|\| ^22.0.0` |
-| `@analogjs/content` | `^2.9.0` |
+| `@analogjs/content` | `^2.9.2 \|\| ^3.2.1` |
 | TypeScript (only for `doq-api`) | `^5.5.0 \|\| ^6.0.0` |
 | `pagefind` (only for search) | `^1.5.0` |
 

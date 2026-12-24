@@ -86,7 +86,7 @@ export async function runDoctor(options) {
     // Analog packages are required by the Markdown/routing pipeline but are not all declared peers.
     for (const name of ['@analogjs/router', '@analogjs/platform']) {
       const installed = await readInstalled(root, name);
-      add(`dep.${name}`, installed ? 'PASS' : name in declared ? 'FAIL' : 'WARN', `${name} installed`, installed ? `version ${installed.version}` : name in declared ? 'declared but not installed' : 'not found', `Analog's ${name === '@analogjs/router' ? 'file router and content routes' : 'Vite plugin renders and prerenders the Markdown'}.`, installed ? undefined : `Install ${name} (the tested range is ^2.9.0).`);
+      add(`dep.${name}`, installed ? 'PASS' : name in declared ? 'FAIL' : 'WARN', `${name} installed`, installed ? `version ${installed.version}` : name in declared ? 'declared but not installed' : 'not found', `Analog's ${name === '@analogjs/router' ? 'file router and content routes' : 'Vite plugin renders and prerenders the Markdown'}.`, installed ? undefined : `Install ${name} (the tested range is ^2.9.2 || ^3.2.1).`);
     }
   }
 

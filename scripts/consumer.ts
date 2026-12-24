@@ -20,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { analogOverrides, angular22Range } from './analog-pin.ts';
+import { analog3Dependencies, analog3Pin, analogOverrides, angular22Range } from './analog-pin.ts';
 import { writeDocsFixture } from './fixtures/docs.ts';
 import { buildAot } from './aot-guard.ts';
 
@@ -44,6 +44,9 @@ if (zone && app !== 'showcase-a') throw new Error('--zone is only defined for --
 // Every other package keeps the version range of the showcase, and peer dependencies are checked strictly, never silenced.
 const angular = flags.find((flag) => flag.startsWith('--angular='))?.slice('--angular='.length);
 if (angular !== undefined && angular !== '21' && angular !== '22') throw new Error(`Unknown --angular=${angular}`);
+// --analog=3: Analog 3 as `npm create analog@latest` installs it, with its separate angular() and nitro() Vite plugins.
+const analog = flags.find((flag) => flag.startsWith('--analog='))?.slice('--analog='.length) ?? '2';
+if (analog !== '2' && analog !== '3') throw new Error(`Unknown --analog=${analog}`);
 // --slow-markdown: add an asynchronous marked step, like Shiki's, so Markdown renders really interleave (determinism stress).
 // --without-deterministic-markdown: the control; remove the guard from vite.config.ts.
 const slowMarkdown = flags.includes('--slow-markdown');
@@ -167,10 +170,35 @@ if (slowMarkdown || withoutGuard) {
   await writeFile(configFile, config);
 }
 
+if (analog === '3') {
+  const configFile = resolve(outDir, 'vite.config.ts');
+  const before = await readFile(configFile, 'utf8');
+  const after = before
+    .replace(
+      "import analog from '@analogjs/platform';\n",
+      "$&import angular from '@analogjs/vite-plugin-angular';\nimport nitro from '@analogjs/vite-plugin-nitro';\n",
+    )
+    // The search-disabled variant is a showcase build; its nitro option belongs to Analog 2.
+    .replace(/\n\s*\.\.\.\(mode === 'nosearch'[^\n]*/, '')
+    .replace(/(\n {4}analog\(\{[\s\S]*?\n {4}\}\),)/, '$1\n    angular(),\n    nitro(),');
+  if (!after.includes('nitro(),')) throw new Error('--analog=3: the plugins were not added to vite.config.ts');
+  await writeFile(configFile, after);
+}
+
 const manifest = JSON.parse(await readFile(resolve(source, 'package.json'), 'utf8'));
-manifest.name = `${app === 'showcase-a' ? 'doq-external-consumer-embedded' : 'doq-external-consumer'}${noAuthoring ? '-plain' : ''}${zone ? '-zone' : ''}${unversioned ? '-unversioned' : ''}${angular ? `-ng${angular}` : ''}`;
+manifest.name = `${app === 'showcase-a' ? 'doq-external-consumer-embedded' : 'doq-external-consumer'}${noAuthoring ? '-plain' : ''}${zone ? '-zone' : ''}${unversioned ? '-unversioned' : ''}${angular ? `-ng${angular}` : ''}${analog === '3' ? '-analog3' : ''}`;
 manifest.dependencies['@doqs/analog'] = `file:${tarball}`;
-manifest.pnpm = { ...manifest.pnpm, overrides: { ...manifest.pnpm?.overrides, ...analogOverrides } };
+if (analog === '3') {
+  for (const group of ['dependencies', 'devDependencies'] as const) {
+    for (const name of Object.keys(manifest[group]))
+      if (name.startsWith('@analogjs/')) manifest[group][name] = analog3Pin;
+    Object.assign(manifest[group], analog3Dependencies[group]);
+  }
+  // Analog 3 runs on Nitro 3 and h3 2; the showcase's own h3 1 range belongs to Analog 2.
+  delete manifest.dependencies['h3'];
+} else {
+  manifest.pnpm = { ...manifest.pnpm, overrides: { ...manifest.pnpm?.overrides, ...analogOverrides } };
+}
 if (zone) manifest.dependencies['zone.js'] = '~0.15.1';
 if (angular === '22') {
   for (const group of ['dependencies', 'devDependencies'] as const)

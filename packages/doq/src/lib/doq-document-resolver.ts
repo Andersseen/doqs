@@ -51,8 +51,7 @@ export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (
 
   const clearPendingTask = pendingTasks.add();
   try {
-    const raw = await load();
-    const parsed = parseRawContentFile<DocAttributes>(raw);
+    const parsed = readContentModule(await load());
     const rendered = await renderer.render(parsed.content);
     return {
       filename: `${sourceCatalog.contentDirectory}/${slug}.md`,
@@ -70,6 +69,17 @@ export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (
     clearPendingTask();
   }
 };
+
+/**
+ * A loaded Markdown file: Analog 2 yields the frontmatter and the rendered HTML as one string, Analog 3 the module itself,
+ * with the HTML as `default` and the parsed frontmatter as `metadata`.
+ */
+function readContentModule(loaded: unknown): { content: string; attributes: DocAttributes } {
+  if (typeof loaded === 'string') return parseRawContentFile<DocAttributes>(loaded);
+  const module = loaded as { default?: unknown; metadata?: DocAttributes } | null | undefined;
+  if (typeof module?.default !== 'string') throw new Error('Doq: unsupported content module; expected the output of @analogjs/content 2.9 or 3.');
+  return { content: module.default, attributes: module.metadata ?? {} };
+}
 
 function canonicalFilename(filename: string, contentDirectory: string): string {
   const normalized = filename.replace(/\\/g, '/');
