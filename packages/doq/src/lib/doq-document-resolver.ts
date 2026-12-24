@@ -57,7 +57,8 @@ export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (
     return {
       filename: `${sourceCatalog.contentDirectory}/${slug}.md`,
       slug,
-      attributes: parsed.attributes,
+      // The catalog's values: a page without a title shows its file name, and numbers and dates are already text.
+      attributes: { ...parsed.attributes, title: source.title, description: source.attributes.description, group: source.attributes.group },
       content: parsed.content,
       toc: rendered.toc,
       basePath: sourceCatalog.basePath,

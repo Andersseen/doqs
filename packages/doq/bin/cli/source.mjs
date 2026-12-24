@@ -108,16 +108,19 @@ export const rel = (root, path) => posix(relative(root, path)) || '.';
 /** Splits a leading `---` frontmatter block. `state` is "none", "unclosed" or "ok". */
 export function parseFrontmatter(text) {
   const normalized = text.replace(/^﻿/, '').replace(/\r\n/g, '\n');
-  if (!normalized.startsWith('---\n') && normalized !== '---') return { state: 'none', attributes: {} };
+  if (!normalized.startsWith('---\n') && normalized !== '---') return { state: 'none', attributes: {}, structured: [] };
   const end = normalized.indexOf('\n---', 3);
-  if (end < 0) return { state: 'unclosed', attributes: {} };
+  if (end < 0) return { state: 'unclosed', attributes: {}, structured: [] };
   const attributes = {};
+  // Keys whose value is an inline YAML list or mapping (a quoted value that starts with a bracket is text).
+  const structured = [];
   for (const line of normalized.slice(4, end).split('\n')) {
     const match = /^([A-Za-z_][\w-]*)\s*:\s*(.*)$/.exec(line);
     if (!match) continue;
     let value = match[2].trim();
+    if (/^[[{]/.test(value)) structured.push(match[1]);
     if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1);
     attributes[match[1]] = value;
   }
-  return { state: 'ok', attributes };
+  return { state: 'ok', attributes, structured };
 }

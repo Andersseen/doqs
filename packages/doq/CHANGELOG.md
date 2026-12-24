@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Three content failures that shipped broken documentation after a successful build. No export, configuration key, frontmatter key, route or `--host-docs-*` token changed.
+
+### Fixed
+
+- **A numeric `title` no longer empties every page.** YAML reads `title: 2026` as a number, and one such file broke the rendering of the whole documentation while the build exited 0. Numbers, booleans and dates in `title`, `description` and `group` are now text; a date without a time keeps the day as written.
+- **A list or an object in those keys stops the build and names the file.** At run time, for example under `vite dev`, the value counts as missing, so only that page is affected.
+- **A page without a title renders with its file name**, as documented, instead of "Documentation page not found".
+- **`::demo[button]` and `demo: button` mount the application's own `button` demo.** The deprecated built-in example only answers when the application registers none.
+
+### Added
+
+- `doq doctor --build` checks that every prerendered page contains its document (`build.documents`), and fails on an empty shell or a "not found" page. `doq doctor` reports lists and objects used as text (`content.text`).
+
 ## 0.16.0
 
 Production safety, public contracts and site reliability. No export, configuration key, frontmatter key, route or `--host-docs-*` token was removed or renamed. One intentional behavior change makes `doq-search` stricter.

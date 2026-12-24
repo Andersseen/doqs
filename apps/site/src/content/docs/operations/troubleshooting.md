@@ -37,6 +37,10 @@ The index is missing. Run `doq-search index <output dir>` after the build, and i
 
 The id in `::demo[id]` or `demo:` is not a key of `demos` in `defineDoqConfig()`. Ids are case-sensitive.
 
+## A page is empty or shows the not-found message after a successful build
+
+Analog writes the page even when rendering it failed, and the build still exits `0`. `doq doctor --build` reports the affected routes as `Prerendered pages contain their document`; the cause is in the build log, on the lines that start with `Doq:`.
+
 ## `doq-api` stops before writing
 
 The output folder is outside the content folder, contains files `doq-api` did not create, or contains an edited generated page. Choose an empty `--out` folder inside the content folder.

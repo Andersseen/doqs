@@ -20,6 +20,29 @@ export interface DoqDocument {
   attributes: DoqDocumentAttributes;
 }
 
+const UTC_MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00:00\.000Z$/;
+
+/**
+ * Text of a frontmatter value. YAML reads `title: 2026` as a number, `title: 2026-03-01` as a date and `title: yes` as a
+ * boolean, so the declared `string` type is only what the author meant. Dates keep the day as it was written; Analog's file
+ * list is JSON, where the same date is already an ISO string. Objects, lists and empty values have no text and return ''.
+ */
+function doqText(value: unknown): string {
+  if (typeof value === 'string') return value.trim().replace(UTC_MIDNIGHT, '$1');
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return doqText(value.toISOString());
+  return '';
+}
+
+/** Frontmatter keys Doqs shows as text. */
+const TEXT_KEYS = ['title', 'description', 'group'] as const;
+
+/** The first text key that holds an object or a list, which cannot be shown and is always an authoring mistake. */
+function invalidDoqTextKey(attributes: unknown): string | undefined {
+  const values = (attributes ?? {}) as Record<string, unknown>;
+  return TEXT_KEYS.find(key => typeof values[key] === 'object' && values[key] !== null && !(values[key] instanceof Date));
+}
+
 /** Public URL of `slug` below `basePath` ("/docs" + "a/b" → "/docs/a/b"; "/" + "a/b" → "/a/b"). */
 export function joinDoqPath(basePath: string, slug: string): string {
   return `/${[...basePath.split('/').filter(Boolean), slug].filter(Boolean).join('/')}`;
@@ -47,7 +70,10 @@ export function normalizeDoqDocument(
     throw new Error(`Doq: invalid slug "${slug}" in ${filename}; use non-empty path segments containing letters, numbers, "_", "-", or "~".`);
   }
   const sourceParts = sourceSlug.split('/');
-  const title = file.attributes.title?.trim() || sourceParts[sourceParts.length - 1] || 'Untitled';
+  // Values that are not text count as missing here: one bad file must not empty every page. The build rejects them by name.
+  const title = doqText(file.attributes.title) || sourceParts[sourceParts.length - 1] || 'Untitled';
+  const description = doqText(file.attributes.description);
+  const group = doqText(file.attributes.group);
   const routePath = joinDoqPath(basePath, slug);
   return {
     sourceFilename: filename,
@@ -55,11 +81,11 @@ export function normalizeDoqDocument(
     routePath,
     slug,
     title,
-    description: file.attributes.description?.trim() || '',
-    group: file.attributes.group?.trim() || sourceSlug.split('/').slice(0, -1).join(' / ') || 'Guide',
+    description,
+    group: group || sourceSlug.split('/').slice(0, -1).join(' / ') || 'Guide',
     order: Number.isFinite(file.attributes.order) ? file.attributes.order! : 100,
     headings: file.toc ?? [],
-    attributes: file.attributes,
+    attributes: { ...file.attributes, title, description: description || undefined, group: group || undefined },
   };
 }
 
@@ -76,6 +102,11 @@ export function sortDoqDocuments(documents: readonly DoqDocument[]): DoqDocument
   return sorted;
 }
 
+/** Path of a prerender entry for error messages; Analog adds `path` and `extension` to the fields Doq needs. */
+function prerenderSource(file: { name: string; relativePath?: string; path?: string; extension?: string }): string {
+  return [file.path, file.relativePath, `${file.name}${file.extension ? `.${file.extension}` : ''}`].filter(Boolean).join('/');
+}
+
 /** Build the static URL for one file supplied by Analog's recursive content prerender route. */
 export function doqPrerenderRoute(
   file: { name: string; relativePath?: string; attributes?: { slug?: unknown } },
@@ -83,6 +114,10 @@ export function doqPrerenderRoute(
   reservedSegment?: string,
 ): string {
   const customSlug = file.attributes?.slug;
+  const invalidKey = invalidDoqTextKey(file.attributes);
+  if (invalidKey) {
+    throw new Error(`Doq: "${invalidKey}" must be text in ${prerenderSource(file)}; it is an object or a list. Quote the value if it is meant literally.`);
+  }
   let slug: string;
   if (customSlug !== undefined) {
     if (typeof customSlug !== 'string' || !customSlug.trim()) throw new Error(`Doq: invalid empty slug in prerender entry "${file.name}".`);

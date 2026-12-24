@@ -91,6 +91,34 @@ describe('UNIT-004 normalizeDoqDocument', () => {
   });
 });
 
+describe('UNIT-004 frontmatter text that YAML did not read as a string', () => {
+  const read = (attributes: Record<string, unknown>) =>
+    normalizeDoqDocument(file(`${root}guides/release-notes.md`, attributes as DoqDocumentAttributes), 'docs', '/docs')!;
+
+  it.each([
+    ['a number', 2026, '2026'],
+    ['zero', 0, '0'],
+    ['a boolean', false, 'false'],
+    ['a date', new Date('2026-03-01T00:00:00.000Z'), '2026-03-01'],
+    // Analog's file list is JSON, so a YAML date reaches the application as this string.
+    ['a date serialized by Analog', '2026-03-01T00:00:00.000Z', '2026-03-01'],
+    ['a date with a time', new Date('2026-03-01T10:30:00.000Z'), '2026-03-01T10:30:00.000Z'],
+  ])('uses %s as text in title, description and group', (_label, value, expected) => {
+    const doc = read({ title: value, description: value, group: value });
+    expect(doc).toMatchObject({ title: expected, description: expected, group: expected });
+    expect(doc.attributes).toMatchObject({ title: expected, description: expected, group: expected });
+  });
+
+  it.each([['null', null], ['an object', { a: 1 }], ['a list', ['a']], ['blank text', '  '], ['an invalid date', new Date('x')]])(
+    'treats %s as missing, so one file never breaks the catalog of every page',
+    (_label, value) => {
+      const doc = read({ title: value, description: value, group: value });
+      expect(doc).toMatchObject({ title: 'release-notes', description: '', group: 'guides' });
+      expect(doc.attributes).toMatchObject({ title: 'release-notes', description: undefined, group: undefined });
+    },
+  );
+});
+
 describe('UNIT-005 sortDoqDocuments', () => {
   const doc = (routePath: string, order: number, sourceFilename = `${routePath}.md`) =>
     ({ routePath, order, sourceFilename }) as DoqDocument;
@@ -150,6 +178,15 @@ describe('UNIT-006 doqPrerenderRoute', () => {
     [{ name: 'x', attributes: { slug: '/' } }],
   ])('rejects invalid slug %j', (entry) => {
     expect(() => doqPrerenderRoute(entry)).toThrow(/invalid prerender slug/);
+  });
+
+  it.each(['title', 'description', 'group'])('fails the build and names the file when %s is an object or a list', (key) => {
+    const entry = { name: 'install', extension: 'md', path: 'src/content/docs', relativePath: 'guides', attributes: { [key]: ['a'] } };
+    expect(() => doqPrerenderRoute(entry)).toThrow(`Doq: "${key}" must be text in src/content/docs/guides/install.md`);
+  });
+
+  it('accepts scalar frontmatter text', () => {
+    expect(doqPrerenderRoute({ name: 'a', attributes: { title: 2026, group: null } as object })).toBe('/docs/a');
   });
 
   it('agrees with normalizeDoqDocument for the same source', () => {

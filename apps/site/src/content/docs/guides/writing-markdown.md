@@ -29,6 +29,8 @@ demo: product-button
 | `slug` | the file path | Replaces the whole path below the mount path |
 | `demo` | none | A registered component appended to this document |
 
+YAML reads `title: 2026` as a number and `title: 2026-03-01` as a date; Doqs shows both as you wrote them. A list or an object in `title`, `description` or `group` stops the build with an error that names the file.
+
 ## Routes
 
 Without a `slug`, `src/content/docs/guides/setup.md` is served at `/docs/guides/setup`, and `index.md` represents its folder. Slug segments may contain letters, numbers, `_`, `-` and `~`.

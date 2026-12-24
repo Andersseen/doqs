@@ -17,13 +17,15 @@ async function analyzeContent(root, srcDir, directory, basePath, reserved) {
   const dir = join(root, srcDir, 'content', directory);
   const files = await walk(dir, name => name.endsWith('.md'));
   const routes = new Map();
-  const issues = { noFrontmatter: [], unclosed: [], noTitle: [], badSlug: [], badOrder: [], duplicates: [], reserved: [] };
+  const issues = { noFrontmatter: [], unclosed: [], noTitle: [], badText: [], badSlug: [], badOrder: [], duplicates: [], reserved: [] };
   for (const file of files) {
     const name = rel(root, file);
     const parsed = parseFrontmatter((await readText(file)) ?? '');
     if (parsed.state === 'none') issues.noFrontmatter.push(name);
     if (parsed.state === 'unclosed') issues.unclosed.push(name);
     if (parsed.state === 'ok' && !parsed.attributes.title) issues.noTitle.push(name);
+    const badText = ['title', 'description', 'group'].filter(key => parsed.structured.includes(key));
+    if (badText.length) issues.badText.push(`${name} (${badText.join(', ')})`);
     if (parsed.attributes.order !== undefined && !Number.isFinite(Number(parsed.attributes.order))) issues.badOrder.push(name);
     const source = rel(join(root, srcDir, 'content', directory), file).replace(/\.md$/, '').replace(/\/index$/, '');
     const explicit = parsed.attributes.slug;
@@ -145,6 +147,7 @@ export async function runDoctor(options) {
       report('content.frontmatter-closed', 'FAIL', 'Frontmatter blocks are closed', issues.unclosed, 'An unclosed "---" block turns the whole file into frontmatter.', 'Close the block with a second "---" line.');
       report('content.frontmatter', 'WARN', 'Frontmatter present', issues.noFrontmatter, 'Without frontmatter the title falls back to the file name and the page has no group or order.', 'Add title, description, group and order.');
       report('content.title', 'WARN', 'Documents have a title', issues.noTitle, 'Navigation and page titles fall back to the file name.', 'Add a "title:" frontmatter key.');
+      report('content.text', 'FAIL', 'Title, description and group are text', issues.badText, 'A list or an object cannot be shown, and the build rejects the file.', 'Write the value as text, in quotes if it starts with a bracket.');
       report('content.order', 'WARN', 'Numeric order', issues.badOrder, 'A non-numeric order is ignored and the page sorts last.', 'Use a number such as "order: 10".');
       report('content.slugs', 'FAIL', 'Valid slugs', issues.badSlug, 'Slugs may contain letters, numbers, "_", "-" and "~" only.', 'Rename the file or fix the "slug:" key.');
       report('content.duplicate-routes', 'FAIL', 'Unique canonical routes', issues.duplicates, 'Two documents on one URL fail the build.', 'Change one slug or file name.');
@@ -207,11 +210,17 @@ export async function runDoctor(options) {
       add('build.output', 'PASS', 'Static output', rel(root, siteDir), 'Existing build output.');
       if (current?.routes.size) {
         const missing = [];
+        const empty = [];
         for (const route of current.routes.keys()) {
           const base = join(siteDir, ...route.split('/').filter(Boolean));
-          if (!(await exists(join(base, 'index.html'))) && !(await exists(`${base}.html`))) missing.push(route);
+          const html = (await readText(join(base, 'index.html'))) ?? (await readText(`${base}.html`));
+          if (html === undefined) missing.push(route);
+          else if (NOT_FOUND_PAGE.test(html)) empty.push(`${route} (rendered as not found)`);
+          else if (!DOCUMENT_ARTICLE.test(html)) empty.push(`${route} (no documentation content)`);
         }
         add('build.routes', missing.length ? 'FAIL' : 'PASS', 'Documentation routes prerendered', missing.length ? `missing: ${list(missing)}` : `${current.routes.size} route(s) have static HTML`, 'A route without static HTML is not served by static hosting.', missing.length ? 'Check the prerender configuration and rebuild.' : undefined);
+        const rendered = current.routes.size - missing.length;
+        if (rendered) add('build.documents', empty.length ? 'FAIL' : 'PASS', 'Prerendered pages contain their document', empty.length ? list(empty) : `${rendered} page(s) contain their document`, 'A page that fails while rendering is still written, and the build still exits 0.', empty.length ? 'Read the build log for errors that start with "Doq:", fix the cause and rebuild.' : undefined);
       }
       add(...(await aotFinding(siteDir)));
       if (searchEnabled) {
@@ -223,6 +232,10 @@ export async function runDoctor(options) {
 
   return summarize(root, findings, options.strict);
 }
+
+// Real elements only: the same markup quoted in a code block is escaped, so it never matches.
+const DOCUMENT_ARTICLE = /<article\b[^>]*\bclass="[^"]*\bdoq-article\b/;
+const NOT_FOUND_PAGE = /<(?:main|div)\b[^>]*\bclass="[^"]*\bdoq-not-found\b/;
 
 // Angular's runtime throws this when a component was never compiled ahead of time and no compiler is in the bundle. A
 // successful build can still ship that code path (the bundler keeps `Reflect.decorate` output), so the page prerenders
