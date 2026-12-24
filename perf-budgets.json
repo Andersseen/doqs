@@ -104,14 +104,14 @@
       "metric": "initialCssGzip",
       "baseline": 19004,
       "max": 19955,
-      "reason": "Stylesheet linked by the landing and the documentation (host Tailwind and Volt styles plus the Doqs core stylesheet). It was 11,160 B before the documentation was added. 0.9: the Doqs core stylesheet gained the playground styles (about 0.9 KB gzip). Official-site 1.0 readiness: the redesigned landing and the new /examples page add utility classes plus about 1 KB raw of site CSS (active-route indicator, hero glow, documentation preview window); measured 16,772 B before and 17,372 B after (+600 B gzip) on the same machine. Spec 0017 (theme switch and landing redesign): the CSS-driven theme switch, the view-transition rules and the landing\u2019s hero, card, step and call-to-action styles plus their utility classes; measured 17,584 B before and 19,004 B after (+1,420 B gzip) on the same machine."
+      "reason": "Stylesheet linked by the landing and the documentation (host Tailwind and Volt styles plus the Doqs core stylesheet). It was 11,160 B before the documentation was added. 0.9: the Doqs core stylesheet gained the playground styles (about 0.9 KB gzip). Official-site 1.0 readiness: the redesigned landing and the new /examples page add utility classes plus about 1 KB raw of site CSS (active-route indicator, hero glow, documentation preview window); measured 16,772 B before and 17,372 B after (+600 B gzip) on the same machine. Spec 0017 (theme switch and landing redesign): the CSS-driven theme switch, the view-transition rules and the landing’s hero, card, step and call-to-action styles plus their utility classes; measured 17,584 B before and 19,004 B after (+1,420 B gzip) on the same machine."
     },
     {
       "target": "site",
       "metric": "searchIndexBytes",
-      "baseline": 87434,
-      "max": 91806,
-      "reason": "Updated 0.12 content baseline: 82,802 B, +9,789 B from 73,013 B after adding the multilingual setup guide to the existing versioning guide page. Static page count remains 45; initial JS and CSS remain within their existing budgets. The 5% allowance covers Pagefind serialization variation for authored content, not runtime code. 0.15 baseline: 87,434 B, +4,632 B from 82,802 B after adding the expanded-preview and body-mounted-overlay section to the interactive playgrounds guide (documentation text only; static page count and initial JS and CSS are unchanged)."
+      "baseline": 93095,
+      "max": 97750,
+      "reason": "Updated 0.12 content baseline: 82,802 B, +9,789 B from 73,013 B after adding the multilingual setup guide to the existing versioning guide page. Static page count remains 45; initial JS and CSS remain within their existing budgets. The 5% allowance covers Pagefind serialization variation for authored content, not runtime code. 0.15 baseline: 87,434 B, +4,632 B from 82,802 B after adding the expanded-preview and body-mounted-overlay section to the interactive playgrounds guide (documentation text only; static page count and initial JS and CSS are unchanged). 0.17 baseline: 93,095 B. Documentation text only: slugs, page titles and the Analog 3 setup; the static page count is unchanged."
     },
     {
       "target": "site",
