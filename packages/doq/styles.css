@@ -250,6 +250,9 @@
   /* The menu button and the folded heading list share the first row; the document follows at once. */
   .doq-root { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem 3rem; isolation: auto; }
   .doq-root > .doq-article { flex: 0 0 100%; }
+  /* Both keep to that row whatever the font: they shrink to their longest word before they wrap to a second one. */
+  .doq-mobile-trigger,.doq-root > .doq-toc { flex: 3 1 0; max-width: max-content; text-align: start; }
+  .doq-root > .doq-toc { flex-grow: 2; }
   .doq-mobile-trigger { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0; padding: .55rem .85rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-size: .875rem; font-weight: 650; cursor: pointer; }
   .doq-mobile-close { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0 0 .75rem; padding: .55rem .75rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-weight: 650; cursor: pointer; }
   .doq-sidebar,.doq-root[data-sidebar="right"] .doq-sidebar { position: fixed; z-index: 100; top: 0; bottom: 0; left: 0; width: min(20rem, calc(100vw - 2.5rem)); max-height: none; display: none; overflow: auto; margin: 0; padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.5rem; border: 0; background: var(--doq-background); box-shadow: 0 0 2rem rgb(0 0 0 / .2); white-space: normal; }
@@ -263,7 +266,7 @@
   .doq-index-grid { grid-template-columns: 1fr; }
   .doq-toc { overflow-wrap: anywhere; }
   .doq-root > .doq-toc { margin: 0; padding: 0; border-radius: .55rem; }
-  .doq-root > .doq-toc.is-open { flex: 0 0 100%; }
+  .doq-root > .doq-toc.is-open { flex: 0 0 100%; max-width: none; }
   .doq-toc > p { display: none; }
   .doq-toc-toggle { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 2.75rem; padding: .55rem .85rem; border: 0; border-radius: inherit; background: none; color: var(--doq-foreground); font: inherit; font-size: .875rem; font-weight: 650; text-align: start; cursor: pointer; }
   .doq-toc-toggle::after { content: "▾"; }
