@@ -2,7 +2,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, posix, resolve } from 'node:path';
 import { CliError, exists, readText, resolveInside, walk } from './source.mjs';
-import { inspectProject, parsePathsModule, publicPath, readPackage, STYLES_IMPORT } from './project.mjs';
+import { CONCURRENT_BUILD_RACE, inspectProject, parsePathsModule, publicPath, readInstalled, readPackage, STYLES_IMPORT } from './project.mjs';
+import { satisfies } from './semver.mjs';
 
 const SEGMENT = /^[A-Za-z0-9._-]+$/;
 const SLUG_SEGMENT = /^[\p{L}\p{N}_~-]+$/u;
@@ -104,6 +105,8 @@ export async function integrationSteps(project, { pkg, mode, importFrom }) {
   const vite = viteConfig?.code ?? '';
   const hasPrerender = /doqPrerenderRoutes/.test(vite);
   const hasHighlighter = /highlighter\s*:/.test(vite);
+  const platform = await readInstalled(project.root, '@analogjs/platform');
+  const racyBuilds = Boolean(platform) && satisfies(platform.version, CONCURRENT_BUILD_RACE) === true;
   const rootRoute = mode === 'docs-first' ? '' : "'/', ";
 
   return [
@@ -180,6 +183,24 @@ prerender: { routes: async () => [${rootRoute}...doqPrerenderRoutes(doqPaths)] }
 // plugins: [analog({ ... }), doqDeterministicMarkdown()]`,
       },
     },
+    // Only for the Analog versions that need it: later ones wait for both builds themselves.
+    ...(racyBuilds
+      ? [
+          {
+            id: 'sequential-builds',
+            required: false,
+            done: /doqSequentialBuilds\s*\(/.test(vite),
+            title: 'Build the client and the server one after the other (recommended)',
+            detail: `@analogjs/platform ${platform.version} builds both at once and can ship a component that was not compiled ("JIT compiler unavailable" in the browser). Updating the @analogjs/* packages to 2.9.4 or later fixes it as well.`,
+            snippet: {
+              file: viteConfig?.path ?? 'vite.config.ts',
+              code: `import { doqSequentialBuilds } from '@doqs/analog/vite';
+
+// plugins: [analog({ ... }), doqSequentialBuilds()]`,
+            },
+          },
+        ]
+      : []),
   ];
 }
 

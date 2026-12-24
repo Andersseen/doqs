@@ -99,3 +99,6 @@ export async function inspectProject(root, options = {}) {
 
 /** Joins a mount path and a slug: ("/docs", "a") → "/docs/a"; ("/", "a") → "/a". */
 export const publicPath = (basePath, slug) => `/${[...basePath.split('/').filter(Boolean), slug].filter(Boolean).join('/')}`;
+
+/** Analog releases whose concurrent client and SSR builds can ship an uncompiled component; fixed upstream in 2.9.4. */
+export const CONCURRENT_BUILD_RACE = '<2.9.4';

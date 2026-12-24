@@ -56,3 +56,27 @@ export function doqDeterministicMarkdown(options = {}) {
     },
   };
 }
+
+/**
+ * Builds the client and SSR environments one after the other.
+ *
+ * Analog's Nitro plugin starts both at once with shared plugins. Before 2.9.4, the Angular plugin released its shared
+ * compilation when the first environment ended, so a module the other one transformed afterwards shipped uncompiled: the
+ * page prerenders and then fails in the browser with "JIT compiler unavailable". Analog 2.9.4 waits for every build.
+ * `buildApp` plugin hooks run before the application's own `builder.buildApp`, so the queue is in place by then.
+ */
+export function doqSequentialBuilds() {
+  return {
+    name: 'doq-sequential-builds',
+    async buildApp(builder) {
+      const build = builder.build.bind(builder);
+      let queue = Promise.resolve();
+      builder.build = environment => {
+        const run = queue.then(() => build(environment));
+        // A failed environment must not block the next one; its error still reaches the caller through `run`.
+        queue = run.then(() => undefined, () => undefined);
+        return run;
+      };
+    },
+  };
+}

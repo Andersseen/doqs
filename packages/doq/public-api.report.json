@@ -804,6 +804,14 @@
           "contentPlugin": "contentPlugin?: string;"
         }
       },
+      "DoqSequentialBuildsPlugin": {
+        "kind": "interface",
+        "text": "DoqSequentialBuildsPlugin",
+        "members": {
+          "buildApp": "buildApp(builder: { build(environment: any): Promise<any>; }): Promise<void>;",
+          "name": "name: string;"
+        }
+      },
       "DoqVitePlugin": {
         "kind": "interface",
         "text": "DoqVitePlugin",
@@ -817,6 +825,10 @@
       "doqDeterministicMarkdown": {
         "kind": "function",
         "text": "export function doqDeterministicMarkdown(options?: DoqDeterministicMarkdownOptions): DoqVitePlugin;"
+      },
+      "doqSequentialBuilds": {
+        "kind": "function",
+        "text": "export function doqSequentialBuilds(): DoqSequentialBuildsPlugin;"
       }
     },
     "./api-reference": {

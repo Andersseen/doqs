@@ -84,7 +84,7 @@ Add Markdown files with `title`, `description`, `group` and `order` frontmatter 
 
 ### Deterministic Markdown (recommended)
 
-Analog renders Markdown files concurrently while heading ids come from a shared slugger, so with an asynchronous highlighter two files can swap duplicate-heading suffixes (`usage-1`/`usage-2`) and the build differs from run to run. `doqDeterministicMarkdown()` renders the files one at a time through Analog's own hook. It contains the upstream problem; it does not fix it. It is opt-in because Doqs cannot edit your Vite configuration, and `doq init` and `doq doctor` both point at it.
+Analog renders Markdown files concurrently while heading ids come from a shared slugger, so with an asynchronous highlighter two files can swap duplicate-heading suffixes (`usage-1`/`usage-2`) and the build differs from run to run. `doqDeterministicMarkdown()` renders the files one at a time through Analog's own hook. It contains the upstream problem; it does not fix it. It is opt-in because Doqs cannot edit your Vite configuration, and `doq init` and `doq doctor` both point at it. With Analog before 2.9.4, add `doqSequentialBuilds()` from the same entry too, or update Analog: its concurrent client and server builds can ship a page that never becomes interactive.
 
 ## Content authoring (optional)
 
