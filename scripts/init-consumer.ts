@@ -269,8 +269,37 @@ assert.equal(afterFailures.length, 0, JSON.stringify(afterFailures, null, 2));
 assert.equal(after.findings.find((item: any) => item.id === 'setup.deterministic')?.status, 'PASS');
 assert.equal(json(['init', ...modeArgs]).integration, 'complete');
 
-// 7. A production build, then the output checks.
+// 7. Pages an author writes without thinking about YAML or Doqs internals: a numeric title, no title, and a demo
+// registered under the name of Doqs' deprecated built-in one.
+await write('src/content/docs/year.md', '---\ntitle: 2026\n---\n\nA numeric title.\n');
+await write('src/content/docs/untitled-page.md', 'A page without frontmatter.\n');
+await write('src/content/docs/own-button.md', '---\ntitle: Own button\n---\n\n::demo[button]\n');
+await write(
+  'src/app/own-button-demo.ts',
+  `import { Component, signal } from '@angular/core';
+
+@Component({ selector: 'app-own-button-demo', template: \`<button type="button" (click)="n.set(n() + 1)">Acme button {{ n() }}</button>\` })
+export class OwnButtonDemo {
+  readonly n = signal(0);
+}
+`,
+);
+await write(
+  'src/app/app.config.ts',
+  `import { OwnButtonDemo } from './own-button-demo';\n${(await read('src/app/app.config.ts')).replace('{ ...doqPaths }', '{ ...doqPaths, demos: { button: OwnButtonDemo } }')}`,
+);
+
+// 8. A frontmatter value that cannot be shown stops the build and names the file, instead of emptying the site in silence.
+await write('src/content/docs/broken.md', '---\ntitle: [a, b]\n---\n\nBroken.\n');
+const rejected = run('pnpm', ['build'], null);
+assert.notEqual(rejected.status, 0, 'a list as title must fail the build');
+assert.match(rejected.stdout + rejected.stderr, /Doq: "title" must be text in src\/content\/docs\/broken\.md/);
+await rm(resolve(outDir, 'src/content/docs/broken.md'));
+await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
+
+// 9. A production build, then the output checks.
 buildAot('init-consumer', outDir, () => run('pnpm', ['build']));
 const built = json(['doctor', '--build'], analog ? null : 0);
 assert.equal(built.findings.find((item: any) => item.id === 'build.routes')?.status, 'PASS');
+assert.equal(built.findings.find((item: any) => item.id === 'build.documents')?.status, 'PASS');
 console.log(`init-consumer ready (${mode}, Angular ${angular}): ${resolve(outDir, 'dist/analog/public')}`);

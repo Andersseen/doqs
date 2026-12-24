@@ -56,6 +56,32 @@ describe('DoqDocsComponent', () => {
     await waitFor(() => expect(TestBed.inject(Title).getTitle()).toBe('Introduction'));
   });
 
+  it('COMP-147: a page without a title uses its file name in the heading, document title, breadcrumb and menu', async () => {
+    const { container } = await renderDocs({
+      docs: [...docs, { source: 'guides/release-notes', body: 'Notes body', attributes: { order: 9 } }],
+      url: '/docs/guides/release-notes',
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'release-notes' })).toBeTruthy();
+    expect(screen.getByText('Notes body')).toBeTruthy();
+    expect(screen.queryByText('Documentation page not found')).toBeNull();
+    // Pagefind takes the result title from the h1 inside the indexed article.
+    expect(container.querySelector('[data-pagefind-body] h1')?.textContent).toBe('release-notes');
+    expect(container.querySelector('.doq-breadcrumb')?.textContent).toContain('release-notes');
+    expect(screen.getByRole('link', { name: 'release-notes' }).getAttribute('href')).toBe('/docs/guides/release-notes');
+    await waitFor(() => expect(TestBed.inject(Title).getTitle()).toBe('release-notes · Documentation'));
+  });
+
+  it('COMP-148: a numeric title is text, and it does not empty the other pages', async () => {
+    const all = [...docs, { source: 'year', body: 'Year body', attributes: { title: 2026, description: 12, group: 2025, order: 9 } }];
+    const { router, fixture } = await renderDocs({ docs: all, url: '/docs/intro' });
+    expect(await screen.findByText('Intro body')).toBeTruthy();
+    await router.navigateByUrl('/docs/year');
+    await fixture.whenStable();
+    expect(await screen.findByRole('heading', { level: 1, name: '2026' })).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
+    await waitFor(() => expect(TestBed.inject(Title).getTitle()).toBe('2026 · Documentation'));
+  });
+
   it('COMP-002: serves a custom-slug document at its public URL only', async () => {
     await renderDocs({ docs, url: '/docs/reference/api' });
     expect(await screen.findByRole('heading', { level: 1, name: 'API' })).toBeTruthy();

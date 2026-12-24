@@ -50,6 +50,26 @@ test.describe('E2E-101 newly initialized consumers', () => {
       expect(pagefind).toEqual([]);
     });
 
+    test(`E2E-121 ${name}: a numeric title, a page without a title and a demo named "button"`, async ({ page }) => {
+      await watchDomReplacement(page);
+      for (const [slug, heading, body] of [
+        ['year', '2026', 'A numeric title.'],
+        ['untitled-page', 'untitled-page', 'A page without frontmatter.'],
+      ] as const) {
+        await page.goto(`${docs}/${slug}`);
+        await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+        await expect(page.getByText(body)).toBeVisible();
+        await expect(page).toHaveTitle(new RegExp(`^${heading} · `));
+        await expect(page.locator('.doq-sidebar').getByRole('link', { name: heading, exact: true })).toHaveCount(1);
+        await expectHydrated(page, { documentation: true });
+      }
+      await page.goto(`${docs}/own-button`);
+      await expectHydrated(page, { documentation: true });
+      await page.getByRole('button', { name: 'Acme button 0' }).click();
+      await expect(page.getByRole('button', { name: 'Acme button 1' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Interactive button preview' })).toHaveCount(0);
+    });
+
     test(`DX-016 ${name}: client-side navigation and Back/Forward stay in one document`, async ({ page }) => {
       await watchDomReplacement(page);
       await page.goto(entry);

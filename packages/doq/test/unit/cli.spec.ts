@@ -20,6 +20,8 @@ const manifest = (name: string, version: string, extra: object = {}) => write(`n
 const files = async (dir: string): Promise<string[]> =>
   (await readdir(dir, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name)).sort();
 
+const PAGE = '<html><main class="doq-root"><article data-pagefind-body class="doq-article"></article></main></html>';
+
 const initOptions = (over: object = {}) => ({ command: 'init', dir: root, json: false, srcDir: 'src', mode: 'embedded', contentDir: 'docs', basePath: '/docs', dryRun: false, ...over });
 const doctorOptions = (over: object = {}) => ({ command: 'doctor', dir: root, json: false, srcDir: 'src', build: false, strict: false, ...over });
 const status = (result: { findings: { id: string; status: string }[] }, id: string) => result.findings.find(item => item.id === id)?.status;
@@ -348,18 +350,49 @@ describe('UNIT-074 doq doctor', () => {
     expect((await runDoctor(doctorOptions())).findings.some(item => item.id.startsWith('build.'))).toBe(false);
     const missing = await runDoctor(doctorOptions({ build: true }));
     expect(status(missing, 'build.output')).toBe('FAIL');
-    await write('dist/analog/public/docs/introduction/index.html', '<html></html>');
+    await write('dist/analog/public/docs/introduction/index.html', PAGE);
     const partial = await runDoctor(doctorOptions({ build: true }));
     expect(status(partial, 'build.routes')).toBe('FAIL');
-    await write('dist/analog/public/docs/getting-started/index.html', '<html></html>');
+    await write('dist/analog/public/docs/getting-started/index.html', PAGE);
     expect(status(await runDoctor(doctorOptions({ build: true })), 'build.routes')).toBe('PASS');
+  });
+
+  it('fails when a prerendered route holds no document (build.documents)', async () => {
+    await healthy();
+    const out = 'dist/analog/public/docs';
+    await write(`${out}/getting-started/index.html`, PAGE);
+    await write(`${out}/introduction/index.html`, PAGE);
+    const good = await runDoctor(doctorOptions({ build: true }));
+    expect(status(good, 'build.documents')).toBe('PASS');
+
+    // The application threw while rendering: a shell of a few hundred bytes, and the build still exited 0.
+    await write(`${out}/introduction/index.html`, '<html><body><app-root></app-root></body></html>');
+    const blank = await runDoctor(doctorOptions({ build: true }));
+    expect(status(blank, 'build.routes')).toBe('PASS');
+    expect(blank.findings.find(item => item.id === 'build.documents')).toMatchObject({ status: 'FAIL', found: expect.stringContaining('/docs/introduction (no documentation content)') });
+    expect(blank.exitCode).toBe(1);
+
+    // A page that documents Doqs' own markup is not mistaken for one that failed, nor the reverse.
+    await write(`${out}/introduction/index.html`, '<main class="doq-not-found"><h1>Documentation page not found</h1><code>&lt;article class="doq-article"></code></main>');
+    const missing = await runDoctor(doctorOptions({ build: true }));
+    expect(missing.findings.find(item => item.id === 'build.documents')).toMatchObject({ status: 'FAIL', found: expect.stringContaining('/docs/introduction (rendered as not found)') });
+    await write(`${out}/introduction/index.html`, PAGE.replace('</article>', '<p>Documentation page not found</p></article>'));
+    expect(status(await runDoctor(doctorOptions({ build: true })), 'build.documents')).toBe('PASS');
+  });
+
+  it('fails on a title, description or group that is a list or an object', async () => {
+    await healthy();
+    await write('src/content/docs/bad.md', '---\ntitle: [a, b]\n---\n');
+    await write('src/content/docs/number.md', '---\ntitle: 2026\n---\n');
+    const result = await runDoctor(doctorOptions());
+    expect(result.findings.find(item => item.id === 'content.text')).toMatchObject({ status: 'FAIL', found: 'src/content/docs/bad.md (title)' });
   });
 
   it('does not call a build that cannot hydrate a pass (build.aot)', async () => {
     await healthy();
     const out = 'dist/analog/public';
-    await write(`${out}/docs/introduction/index.html`, '<html></html>');
-    await write(`${out}/docs/getting-started/index.html`, '<html></html>');
+    await write(`${out}/docs/introduction/index.html`, PAGE);
+    await write(`${out}/docs/getting-started/index.html`, PAGE);
     await write(`${out}/assets/index-ok.js`, 'export const ok = () => 1;');
     await write(`${out}/pagefind/pagefind.js`, 'throw Error(`JIT compiler unavailable`)');
     const clean = await runDoctor(doctorOptions({ build: true }));

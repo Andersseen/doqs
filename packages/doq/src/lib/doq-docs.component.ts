@@ -234,7 +234,11 @@ export class DoqDocsComponent {
   });
   private ownSlug(): string | null { const slug = this.routeSlug(); return slug && this.documents.some(doc => doc.slug === slug) ? slug : null; }
   playgroundDefinition(id: string): DoqPlaygroundDefinition | undefined { return this.config.playgrounds && Object.prototype.hasOwnProperty.call(this.config.playgrounds, id) ? this.config.playgrounds[id] : undefined; }
-  demoComponent(id: string): Type<unknown> | undefined { return id === 'button' ? DoqButtonDemoComponent : this.config.demos?.[id]; }
+  demoComponent(id: string): Type<unknown> | undefined {
+    // The host's registry first: the built-in "button" only answers when the application registers no demo of that name.
+    if (this.config.demos && Object.prototype.hasOwnProperty.call(this.config.demos, id)) return this.config.demos[id];
+    return id === 'button' ? DoqButtonDemoComponent : undefined;
+  }
   /** The document cut at `::demo[id]` and `:::tabs`, without playgrounds: the 0.8 shape, kept for compatibility. The view renders `parts`. */
   readonly segments = computed(() => parseDoqContent(this.document()?.content ?? ''));
   /** The rendered document cut at its `::demo[id]`, `::playground[id]` directives and `:::tabs` groups; plain Markdown is one HTML segment. */

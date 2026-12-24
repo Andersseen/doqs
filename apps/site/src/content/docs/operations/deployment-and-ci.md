@@ -31,7 +31,7 @@ Serve `dist/analog/public`. Each prerendered route is an `index.html` in its own
 
 1. `pnpm exec doq doctor --strict` fails on missing wiring, bad frontmatter, duplicate slugs and unresolved checks.
 2. `pnpm build` produces the static site.
-3. `pnpm exec doq doctor --build` confirms every documentation route has static HTML and, with search enabled, that the Pagefind bundle exists.
+3. `pnpm exec doq doctor --build` confirms every documentation route has static HTML that contains its document and, with search enabled, that the Pagefind bundle exists.
 4. If you generate API pages, run `pnpm exec doq-api check ...` so a stale reference fails the pull request.
 
 :::

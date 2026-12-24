@@ -1,4 +1,5 @@
 import { Component, OnDestroy, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -85,6 +86,23 @@ describe('inline demos', () => {
     expect(await screen.findByRole('button', { name: 'Host demo control' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Counter' })).toBeTruthy();
     expect(screen.getByText('After every document')).toBeTruthy();
+  });
+
+  it('COMP-048: a demo registered as "button" wins over the deprecated built-in one, inline and in frontmatter', async () => {
+    const own = { button: HostDemoComponent };
+    const inline = await renderDocs({ docs: page('<p>::demo[button]</p>'), config: { demos: own }, url: '/docs/guide' });
+    expect(await screen.findByRole('button', { name: 'Host demo control' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Interactive button preview' })).toBeNull();
+    inline.fixture.destroy();
+    TestBed.resetTestingModule();
+    await renderDocs({ docs: page('<p>text</p>', { demo: 'button' }), config: { demos: own }, url: '/docs/guide' });
+    expect(await screen.findByRole('button', { name: 'Host demo control' })).toBeTruthy();
+  });
+
+  it('COMP-048: keeps the built-in button demo when the application registers none, and never resolves inherited names', async () => {
+    await renderDocs({ docs: page('<p>::demo[button]</p><p>::demo[toString]</p>'), config: { demos }, url: '/docs/guide' });
+    expect(await screen.findByRole('region', { name: 'Interactive button preview' })).toBeTruthy();
+    expect(screen.getByText('Demo “toString” is not registered by this application.')).toBeTruthy();
   });
 
   it('COMP-046: destroys instances on navigation and starts fresh ones on return', async () => {
