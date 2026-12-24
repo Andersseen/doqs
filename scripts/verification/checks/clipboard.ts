@@ -26,9 +26,10 @@ export async function clipboard(page: Page, app: Showcase) {
     );
     const copied = await page.evaluate('navigator.clipboard.readText()');
     assert.equal(copied, blocks[i]?.text, `clipboard content differs for block ${i + 1}`);
-    assert.equal(
-      await page.evaluate(`document.querySelector(${JSON.stringify(button)}).getAttribute('aria-label')`),
-      'Code copied',
+    // The accessible name also says which block was copied.
+    assert.match(
+      await page.evaluate<string>(`document.querySelector(${JSON.stringify(button)}).getAttribute('aria-label')`),
+      /^Code copied: \S/,
     );
   }
   await page.press('Tab');

@@ -51,6 +51,8 @@ test.describe('E2E-012 full-text search', () => {
 
   test('keyboard: Ctrl+K opens, arrows move through results, Enter opens, Escape restores focus', async ({ page }) => {
     await page.goto(`${apps.a.url}/docs/overview`);
+    // The shortcut exists once the page is hydrated.
+    await page.waitForLoadState('networkidle');
     const trigger = page.getByRole('button', { name: /^Search/ });
     await page.keyboard.press('Control+k');
     const dialog = dialogOf(page);
