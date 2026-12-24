@@ -1,5 +1,5 @@
 // Node-only static search indexer for Doq. Never import this from browser code.
-import { readdir, readFile, realpath, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { assertPlainPath, assertReplaceable, commitBundle, createStaging, removeStaging, writeManifest } from './search-output.mjs';
@@ -90,8 +90,16 @@ async function buildBundle(pagefind, siteDir, bundlePath) {
   try {
     const added = await index.addDirectory({ path: siteDir, glob: '**/*.html' });
     if (added.errors.length) throw new Error(`doq-search: ${added.errors.join('; ')}`);
-    const written = await index.writeFiles({ outputPath: bundlePath });
+    // Pagefind's own writeFiles() can answer before its files have reached the disk (seen on Windows: an empty pagefind-entry.json),
+    // and closing it then would cut them short. Taking the files in memory and writing them here waits for every one.
+    const written = await index.getFiles();
     if (written.errors.length) throw new Error(`doq-search: ${written.errors.join('; ')}`);
+    await mkdir(bundlePath, { recursive: true });
+    for (const file of written.files) {
+      const target = join(bundlePath, file.path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, file.content);
+    }
     // Pagefind skips pages without a data-pagefind-body element once any page has one, so count what it kept.
     let entry;
     try {
