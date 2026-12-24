@@ -73,7 +73,7 @@ describe('COMP-130 source-backed code in the document view', () => {
     expect(figure.querySelector('code')?.textContent).toBe(`export const config = provide<Options>({ reducedMotion: 'system', label: "a < b && c" });\n`);
     expect(within(figure).queryByText(/#region/)).toBeNull();
     expect(screen.queryByText(/::source/)).toBeNull();
-    await user.click(within(figure).getByRole('button', { name: 'Copy code' }));
+    await user.click(within(figure).getByRole('button', { name: 'Copy code: movement.ts' }));
     expect(writeText).toHaveBeenCalledWith(`export const config = provide<Options>({ reducedMotion: 'system', label: "a < b && c" });\n`);
     expect(figure.querySelectorAll('button.doq-code-copy')).toHaveLength(1);
   });

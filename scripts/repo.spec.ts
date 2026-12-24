@@ -1,11 +1,45 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const repo = resolve(import.meta.dirname, '..');
 const read = (path: string) => readFile(resolve(repo, path), 'utf8');
 const json = async (path: string) => JSON.parse(await read(path));
+
+describe('UNIT-185 official documentation facts', () => {
+  const root = resolve(repo, 'apps/site/src/content/docs');
+  const pages = async () => (await readdir(root, { recursive: true })).filter((file) => file.endsWith('.md'));
+
+  it('the installation page and the package README state the published peer ranges', async () => {
+    const { peerDependencies } = await json('packages/doq/package.json');
+    const doctor = await read('packages/doq/bin/cli/doctor.mjs');
+    expect(doctor).toContain(peerDependencies['@analogjs/content']);
+    for (const file of ['apps/site/src/content/docs/installation.md', 'packages/doq/README.md']) {
+      const rows = (await read(file)).split('\n').filter((line) => line.startsWith('|'));
+      for (const [label, name] of [
+        ['angular', '@angular/core'],
+        ['@analogjs/content', '@analogjs/content'],
+        ['typescript', 'typescript'],
+        ['pagefind', 'pagefind'],
+      ]) {
+        const row = rows.find(
+          (line) => /^\| `?(.*)/.exec(line)?.[1]?.toLowerCase().startsWith(label!) && line.includes('`^'),
+        );
+        expect(row?.replaceAll('\\|', '|'), `${file}: ${label}`).toContain(`\`${peerDependencies[name!]}\``);
+      }
+    }
+  });
+
+  it('every table column has a heading, and npx never runs the unrelated "doq" package', async () => {
+    for (const file of await pages()) {
+      const text = await readFile(resolve(root, file), 'utf8');
+      expect(text, file).not.toMatch(/^\|(?:[^\n]*\|)?[ \t]*\|[^\n]*\n\|[ :|-]+\|$/m);
+      const code = [...text.matchAll(/^```[\s\S]*?^```/gm)].map(([block]) => block).join('\n');
+      expect(code, file).not.toMatch(/npx (?!--no )(-\S+ )*doq\b/);
+    }
+  });
+});
 
 describe('UNIT-007 open-source community files', () => {
   const files = [

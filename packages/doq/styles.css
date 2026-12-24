@@ -125,12 +125,15 @@
 .doq-code-copy:hover,.doq-pg-copy:hover { color: var(--doq-primary); border-color: var(--doq-primary); }
 .doq-markdown :not(pre)>code { background: var(--doq-code-background); border-radius: .25rem; padding: .12rem .35rem; font-size: .9em; }
 .doq-markdown table { border-collapse: collapse; display: block; overflow: auto; width: 100%; }
-.doq-markdown table:focus-visible { outline: 2px solid var(--doq-focus); outline-offset: 2px; }
+.doq-markdown table:focus-visible,.doq-markdown pre:focus-visible { outline: 2px solid var(--doq-focus); outline-offset: 2px; }
 .doq-markdown th,.doq-markdown td { border: 1px solid var(--doq-border); padding: .65rem .8rem; text-align: start; }
 .doq-markdown th { background: var(--doq-surface); }
 /* "On this page". Inline box at medium widths, persistent sticky rail at wide widths. */
 .doq-toc { display: grid; gap: .7rem; align-content: start; min-width: 0; font-size: .78rem; color: var(--doq-muted); }
 .doq-root > .doq-toc { margin: 0 0 1.5rem; padding: .9rem 1rem; border: 1px solid var(--doq-border); border-radius: .7rem; }
+/* The links' box only exists for the folded list of narrow screens; elsewhere it takes no part in the layout. */
+.doq-toc-links { display: contents; }
+.doq-toc-toggle { display: none; }
 .doq-toc p { margin: 0 0 .2rem; color: var(--doq-foreground); font-weight: 700; }
 .doq-toc a { line-height: 1.35; overflow-wrap: anywhere; }
 /* Logical property, so an RTL rail indents level-3 links on the correct side. */
@@ -244,19 +247,33 @@
   .doq-root[data-sidebar="right"] > .doq-toc { padding: .5rem 0 .5rem .25rem; }
 }
 @media (max-width: 720px) {
-  .doq-root { display: block; padding: 1rem 1rem 3rem; isolation: auto; }
-  .doq-mobile-trigger { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0 0 1rem; padding: .55rem .85rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-size: .875rem; font-weight: 650; cursor: pointer; }
+  /* The menu button and the folded heading list share the first row; the document follows at once. */
+  .doq-root { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem 3rem; isolation: auto; }
+  .doq-root > .doq-article { flex: 0 0 100%; }
+  /* Both keep to that row whatever the font: they shrink to their longest word before they wrap to a second one. */
+  .doq-mobile-trigger,.doq-root > .doq-toc { flex: 3 1 0; max-width: max-content; text-align: start; }
+  .doq-root > .doq-toc { flex-grow: 2; min-width: min-content; }
+  .doq-mobile-trigger { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0; padding: .55rem .85rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-size: .875rem; font-weight: 650; cursor: pointer; }
   .doq-mobile-close { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0 0 .75rem; padding: .55rem .75rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-weight: 650; cursor: pointer; }
   .doq-sidebar,.doq-root[data-sidebar="right"] .doq-sidebar { position: fixed; z-index: 100; top: 0; bottom: 0; left: 0; width: min(20rem, calc(100vw - 2.5rem)); max-height: none; display: none; overflow: auto; margin: 0; padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.5rem; border: 0; background: var(--doq-background); box-shadow: 0 0 2rem rgb(0 0 0 / .2); white-space: normal; }
   .doq-root[data-sidebar="right"] .doq-sidebar { left: auto; right: 0; }
   .doq-sidebar.is-open,.doq-root[data-sidebar="right"] .doq-sidebar.is-open { display: block; }
   .doq-overview,.doq-nav-link { padding: .65rem .75rem; }
-  .doq-topbar { margin: 1rem 0 2rem; }
+  .doq-topbar { margin: .25rem 0 1rem; }
   .doq-search-dialog { margin-top: 1rem; max-height: calc(100vh - 2rem); }
   .doq-search-trigger { min-height: 2.75rem; }
   .doq-doc-header h1,.doq-index h1 { font-size: clamp(2rem, 10vw, 3rem); }
   .doq-index-grid { grid-template-columns: 1fr; }
   .doq-toc { overflow-wrap: anywhere; }
+  .doq-root > .doq-toc { margin: 0; padding: 0; border-radius: .55rem; }
+  .doq-root > .doq-toc.is-open { flex: 0 0 100%; max-width: none; }
+  .doq-toc > p { display: none; }
+  .doq-toc-toggle { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 2.75rem; padding: .55rem .85rem; border: 0; border-radius: inherit; background: none; color: var(--doq-foreground); font: inherit; font-size: .875rem; font-weight: 650; text-align: start; cursor: pointer; }
+  .doq-toc-toggle::after { content: "▾"; }
+  .doq-toc.is-open .doq-toc-toggle::after { transform: rotate(180deg); }
+  .doq-toc-links { display: none; }
+  .doq-toc.is-open .doq-toc-links { display: grid; padding: 0 .85rem .75rem; }
+  .doq-toc-links a { padding-block: .4rem; }
   .doq-pagination { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .doq-root *, .doq-index *, .doq-shell * { scroll-behavior: auto!important; transition-duration: .01ms!important; animation-duration: .01ms!important; } }

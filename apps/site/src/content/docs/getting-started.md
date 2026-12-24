@@ -25,7 +25,7 @@ Run this in your Analog application, with your package manager:
 
 1. **Install** the packages above in your Analog application.
 
-2. **Scaffold the documentation files** with the CLI that ships in the package. Nothing is overwritten; add `--dry-run` first to preview. The commands here use pnpm; with npm replace `pnpm exec` with `npx` and `pnpm build` with `npm run build`, with Yarn use `yarn exec` and `yarn build`.
+2. **Scaffold the documentation files** with the CLI that ships in the package. Nothing is overwritten; add `--dry-run` first to preview. The commands here use pnpm; with npm replace `pnpm exec` with `npx --no` and `pnpm build` with `npm run build`, with Yarn use `yarn exec` and `yarn build`. Keep the `--no`: without it, and without `@doqs/analog` installed, `npx doq` downloads and runs an unrelated package named `doq`.
 
    ```bash
    pnpm exec doq init --dry-run

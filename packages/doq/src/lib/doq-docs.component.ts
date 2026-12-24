@@ -5,7 +5,7 @@ import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, Navig
 import { map } from 'rxjs';
 import { MarkdownComponent } from '@analogjs/content';
 import { injectDoqCatalog, injectDoqCatalogs, injectDoqDocuments, injectDoqLocaleCatalogs, resolveDoqCopy } from './doq-catalog';
-import { DOQ_CONFIG, DOQ_LOCALE_FILTER, DOQ_VERSION_FILTER } from '@doqs/analog/config';
+import { DOQ_CONFIG, DOQ_LOCALE_FILTER, DOQ_VERSION_FILTER, type DoqMessageKey } from '@doqs/analog/config';
 import { doqPageTitle, DoqPageMetadata } from './doq-metadata';
 import { DoqButtonDemoComponent } from './doq-demo.component';
 import { DoqI18n } from './doq-i18n';
@@ -19,6 +19,7 @@ import { doqCanonicalUrl, doqLocaleLinks, doqVersionLinks, getDoqVersions } from
 import { normalizeDoqPaths } from '@doqs/analog/config';
 import { parseDoqContent, parseDoqDocument } from './doq-rich-content';
 import { localizeCallouts } from './doq-callouts';
+import { codeBlockNames } from './doq-code-names';
 import { DoqTabsComponent } from './doq-tabs.component';
 import { DoqResolvedDocument } from './doq-document-resolver';
 
@@ -46,9 +47,12 @@ interface DocAttributes { title?: string; description?: string; order?: number; 
         </nav>
         }
         @if (config.showTableOfContents && headings().length) {
-          <aside class="doq-toc" [attr.aria-label]="i18n.t('toc.title')" data-pagefind-ignore>
+          <aside class="doq-toc" [class.is-open]="mobileTocOpen()" [attr.aria-label]="i18n.t('toc.title')" data-pagefind-ignore>
             <p>{{ i18n.t('toc.title') }}</p>
-            @for (heading of headings(); track heading.id) { <a [routerLink]="[]" [fragment]="heading.id" [class.level-three]="heading.level === 3" [class.is-active]="activeHeading() === heading.id">{{ heading.text }}</a> }
+            <button class="doq-toc-toggle" type="button" aria-controls="doq-toc-links" [attr.aria-expanded]="mobileTocOpen()" (click)="mobileTocOpen.set(!mobileTocOpen())">{{ i18n.t('toc.title') }}</button>
+            <div id="doq-toc-links" class="doq-toc-links">
+            @for (heading of headings(); track heading.id) { <a [routerLink]="[]" [fragment]="heading.id" [class.level-three]="heading.level === 3" [class.is-active]="activeHeading() === heading.id" (click)="mobileTocOpen.set(false)">{{ heading.text }}</a> }
+            </div>
           </aside>
         }
         <article class="doq-article" data-pagefind-body [attr.data-pagefind-filter]="pagefindFilter()">
@@ -119,6 +123,8 @@ export class DoqDocsComponent {
   private pinSettling = false;
   private pinSettleCleanup?: () => void;
   readonly mobileNavigationOpen = signal(false);
+  /** Narrow screens only: the heading list starts folded there. Wider ones always show it (CSS). */
+  readonly mobileTocOpen = signal(false);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly routeSlug = toSignal(this.route.paramMap.pipe(map(params => params.get(this.config.routeParam ?? 'slug') ?? '')), { initialValue: '' });
@@ -160,6 +166,7 @@ export class DoqDocsComponent {
       const navigation = this.hostElement.querySelector<HTMLElement>('.doq-sidebar');
       const focusWasInNavigation = !!navigation?.contains(this.documentRef.activeElement);
       this.mobileNavigationOpen.set(false);
+      this.mobileTocOpen.set(false);
       if (this.navigationTrigger === 'popstate' && this.restoreNavigationId !== undefined) this.restorePosition = this.scrollPositions.get(this.restoreNavigationId);
       if (documentChanged && this.navigationTrigger === 'imperative') this.arrival = true;
       else if (focusWasInNavigation && !documentChanged) this.hostElement.querySelector<HTMLElement>('.doq-mobile-trigger')?.focus();
@@ -439,16 +446,19 @@ export class DoqDocsComponent {
     const markdown = root?.querySelector<HTMLElement>('.doq-content');
     if (!root || !markdown || !root.querySelector('.doq-markdown')?.childElementCount) return false;
     // Only Markdown-rendered code gets a copy button; consumer demos keep their own markup untouched.
+    const names = codeBlockNames(markdown, this.document()?.attributes.title ?? '');
     for (const pre of Array.from(markdown.querySelectorAll<HTMLElement>('.doq-markdown pre:not([data-doq-copy])'))) {
       pre.dataset['doqCopy'] = 'true';
+      const name = names.get(pre) ?? '';
+      const label = (key: DoqMessageKey) => { const text = this.i18n.t(key); return name ? `${text}: ${name}` : text; };
       const button = this.documentRef.createElement('button');
-      button.type = 'button'; button.className = 'doq-code-copy'; button.setAttribute('data-pagefind-ignore', ''); button.setAttribute('aria-label', this.i18n.t('code.copyLabel')); button.textContent = this.i18n.t('code.copy');
+      button.type = 'button'; button.className = 'doq-code-copy'; button.setAttribute('data-pagefind-ignore', ''); button.setAttribute('aria-label', label('code.copyLabel')); button.textContent = this.i18n.t('code.copy');
       const copy = async () => {
         try {
           if (!globalThis.navigator?.clipboard) throw new Error('Clipboard unavailable');
           await globalThis.navigator.clipboard.writeText((pre.querySelector('code') ?? pre).textContent ?? '');
-          button.textContent = this.i18n.t('code.copied'); button.setAttribute('aria-label', this.i18n.t('code.copiedLabel'));
-        } catch { button.textContent = this.i18n.t('code.copyUnavailable'); button.setAttribute('aria-label', this.i18n.t('code.copyUnavailableLabel')); }
+          button.textContent = this.i18n.t('code.copied'); button.setAttribute('aria-label', label('code.copiedLabel'));
+        } catch { button.textContent = this.i18n.t('code.copyUnavailable'); button.setAttribute('aria-label', label('code.copyUnavailableLabel')); }
       };
       button.addEventListener('click', copy);
       pre.appendChild(button);
@@ -459,6 +469,7 @@ export class DoqDocsComponent {
     // previous observer and resize listener keeps a single active set per rendered document.
     this.disconnectHeadingObserver();
     this.syncScrollableTables(markdown);
+    this.syncScrollableCode(markdown, names);
     this.syncScrollableToc(root);
     if (!('IntersectionObserver' in globalThis) || !nodes.length) return true;
     const observeHeadings = () => {
@@ -575,6 +586,31 @@ export class DoqDocsComponent {
     this.tableResizeHandler = sync;
     this.documentRef.defaultView?.addEventListener('resize', sync, { passive: true });
   }
+  /**
+   * A code block wider than the column scrolls sideways, so it must be reachable by keyboard and have a name. Blocks in an
+   * inactive tab have no width yet; choosing the tab changes their size, which is what the observer reports.
+   */
+  private syncScrollableCode(markdown: HTMLElement, names: ReadonlyMap<Element, string>): void {
+    this.codeObserver?.disconnect();
+    const sync = (pre: HTMLElement) => {
+      if (pre.scrollWidth > pre.clientWidth && pre.clientWidth > 0) {
+        if (pre.hasAttribute('tabindex')) return;
+        const name = names.get(pre);
+        pre.setAttribute('tabindex', '0');
+        pre.setAttribute('role', 'group');
+        pre.setAttribute('aria-label', name ? `${this.i18n.t('code.blockLabel')}: ${name}` : this.i18n.t('code.blockLabel'));
+        pre.dataset['doqScrollable'] = 'true';
+      } else if (pre.dataset['doqScrollable']) {
+        for (const attribute of ['tabindex', 'role', 'aria-label', 'data-doq-scrollable']) pre.removeAttribute(attribute);
+      }
+    };
+    const blocks = Array.from(markdown.querySelectorAll<HTMLElement>('.doq-markdown pre'));
+    blocks.forEach(sync);
+    if (!('ResizeObserver' in globalThis)) return;
+    this.codeObserver = new ResizeObserver(entries => entries.forEach(entry => sync(entry.target as HTMLElement)));
+    for (const pre of blocks) this.codeObserver.observe(pre);
+  }
+  private codeObserver?: ResizeObserver;
   private tableResizeHandler?: () => void;
   private tocResizeHandler?: () => void;
   private enhancementObserver?: IntersectionObserver;
@@ -582,6 +618,8 @@ export class DoqDocsComponent {
   private disconnectHeadingObserver(): void {
     this.enhancementObserver?.disconnect();
     this.enhancementObserver = undefined;
+    this.codeObserver?.disconnect();
+    this.codeObserver = undefined;
     const view = this.documentRef.defaultView;
     if (this.tableResizeHandler) view?.removeEventListener('resize', this.tableResizeHandler);
     this.tableResizeHandler = undefined;

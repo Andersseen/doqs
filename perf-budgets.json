@@ -4,16 +4,16 @@
     {
       "target": "doq-core",
       "metric": "stylesGzip",
-      "baseline": 6944,
-      "max": 7291,
-      "reason": "0.12 i18n spine + three-column sticky documentation layout. Measured on CI run 40228539113 (ubuntu, node 22): the core stylesheet gains the grid/sticky-rail rules, the --host-docs-sticky-offset and --host-docs-toc-width tokens and the wide-viewport media block; the docs chunk gains the DoqI18n service, the locale switcher and the (locale, version) catalog resolution. No new content was added, so staticPages and searchIndexBytes are unchanged."
+      "baseline": 7417,
+      "max": 7788,
+      "reason": "0.12 i18n spine + three-column sticky documentation layout. Measured on CI run 40228539113 (ubuntu, node 22): the core stylesheet gains the grid/sticky-rail rules, the --host-docs-sticky-offset and --host-docs-toc-width tokens and the wide-viewport media block; the docs chunk gains the DoqI18n service, the locale switcher and the (locale, version) catalog resolution. No new content was added, so staticPages and searchIndexBytes are unchanged. 0.17 baseline: 7,417 B. Right-to-left logical properties, start alignment and the folded heading list of narrow screens."
     },
     {
       "target": "doq-core",
       "metric": "stylesBytes",
-      "baseline": 35452,
-      "max": 37225,
-      "reason": "0.12 i18n spine + three-column sticky documentation layout. Measured on CI run 40228539113 (ubuntu, node 22): the core stylesheet gains the grid/sticky-rail rules, the --host-docs-sticky-offset and --host-docs-toc-width tokens and the wide-viewport media block; the docs chunk gains the DoqI18n service, the locale switcher and the (locale, version) catalog resolution. No new content was added, so staticPages and searchIndexBytes are unchanged."
+      "baseline": 37569,
+      "max": 39447,
+      "reason": "0.12 i18n spine + three-column sticky documentation layout. Measured on CI run 40228539113 (ubuntu, node 22): the core stylesheet gains the grid/sticky-rail rules, the --host-docs-sticky-offset and --host-docs-toc-width tokens and the wide-viewport media block; the docs chunk gains the DoqI18n service, the locale switcher and the (locale, version) catalog resolution. No new content was added, so staticPages and searchIndexBytes are unchanged. 0.17 baseline: 37,569 B. Right-to-left logical properties, start alignment and the folded heading list of narrow screens."
     },
     {
       "target": "showcase-a",
@@ -67,9 +67,9 @@
     {
       "target": "showcase-b",
       "metric": "initialCssGzip",
-      "baseline": 7259,
-      "max": 7700,
-      "reason": "Stylesheet linked by a documentation page in the docs-first showcase. 0.9: the core stylesheet gained the playground styles (about 0.9 KB gzip)."
+      "baseline": 7780,
+      "max": 8169,
+      "reason": "Stylesheet linked by a documentation page in the docs-first showcase. 0.9: the core stylesheet gained the playground styles (about 0.9 KB gzip). 0.17 baseline: 7,780 B. Right-to-left logical properties, start alignment and the folded heading list of narrow screens."
     },
     {
       "target": "showcase-b",
