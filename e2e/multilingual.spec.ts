@@ -52,6 +52,44 @@ test.describe('E2E-164 multilingual documentation acceptance', () => {
     }
   });
 
+  test('E2E-134 text follows the reading direction inside an application that centers its body, and callouts are translated', async ({
+    page,
+  }) => {
+    for (const [url, note, pagination] of [
+      [english, undefined, 'Page navigation'],
+      [spanish, 'Nota', 'Paginación'],
+      [arabic, 'ملاحظة', 'التنقل بين الصفحات'],
+    ] as const) {
+      await page.goto(url);
+      // What a new Analog application does in its global stylesheet.
+      await page.addStyleTag({ content: 'body, #root, app-root { text-align: center; }' });
+      const rtl = url === arabic;
+      for (const selector of ['.doq-doc-header h1', '.doq-markdown p', '.doq-sidebar a']) {
+        const side = await page
+          .locator(selector)
+          .first()
+          .evaluate((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const text = range.getBoundingClientRect();
+            const box = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            return {
+              align: style.textAlign,
+              left: text.left - box.left - parseFloat(style.paddingLeft),
+              right: box.right - text.right - parseFloat(style.paddingRight),
+            };
+          });
+        expect(side.align, `${url} ${selector}`).toBe('start');
+        expect(Math.abs(rtl ? side.right : side.left), `${url} ${selector}`).toBeLessThan(4);
+      }
+      const code = page.locator('.doq-markdown pre').first();
+      if (note) await expect(code).toHaveCSS('direction', 'ltr');
+      if (note) await expect(page.locator('.doq-callout-title').first()).toHaveText(note);
+      await expect(page.locator('nav.doq-pagination')).toHaveAttribute('aria-label', pagination);
+    }
+  });
+
   test('locale switching preserves document and version; unavailable archive locales are omitted', async ({ page }) => {
     await page.goto(spanish);
     await page.locator('.doq-locale summary').click();

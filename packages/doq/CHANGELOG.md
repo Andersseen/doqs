@@ -10,9 +10,12 @@ Analog 3 support, and three content failures that shipped broken documentation a
 - **A list or an object in those keys stops the build and names the file.** At run time, for example under `vite dev`, the value counts as missing, so only that page is affected.
 - **A page without a title renders with its file name**, as documented, instead of "Documentation page not found".
 - **`::demo[button]` and `demo: button` mount the application's own `button` demo.** The deprecated built-in example only answers when the application registers none.
+- **Documentation keeps its text at the start edge** when the application centers its body, as a new Analog app does. In right-to-left documentation, lists, quotes, callouts and nested navigation now follow the reading direction, and code stays left to right.
+- **A file name with extra dots is named in the error.** With Analog 2, `v1.2.md` failed the build with `invalid prerender slug "" for ""`; below a subfolder it silently claimed the folder's route instead.
 
 ### Added
 
+- **Callout titles and the pagination's accessible name can be translated**: message keys `callout.note`, `callout.tip`, `callout.important`, `callout.warning`, `callout.caution` and `pagination.label`. The defaults are the same English texts.
 - **Analog 3.** The peer range of `@analogjs/content` is `^2.9.2 || ^3.2.1`. Analog 3 loads a Markdown file as `{ default, metadata }` instead of one string, which made every page say "Documentation page not found". `doqDeterministicMarkdown()` is still needed: repeated Analog 3 builds without it give duplicate headings wrong ids.
 - `doq doctor --build` checks that every prerendered page contains its document (`build.documents`), and fails on an empty shell or a "not found" page. `doq doctor` reports lists and objects used as text (`content.text`).
 - **`doqSequentialBuilds()`** in `@doqs/analog/vite` builds the client and the server one after the other. Analog before 2.9.4 builds both at once and can ship a page that never becomes interactive (`JIT compiler unavailable`). Measured on Analog 2.9.2 with three parallel builds per round: 4 of 24 builds broken without it, none of 24 with it. With the server build forced to end first, 2.9.2 fails without it and passes with it, while 2.9.8 and 3.2.1 pass both ways. `doq init` and `doq doctor` recommend it only for the affected versions. This corrects the 0.13.0 note below: the cause is no longer open upstream, it is fixed in Analog 2.9.4.

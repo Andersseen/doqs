@@ -18,6 +18,7 @@ import { DoqVersionSwitcherComponent } from './doq-version-switcher.component';
 import { doqCanonicalUrl, doqLocaleLinks, doqVersionLinks, getDoqVersions } from '@doqs/analog/config';
 import { normalizeDoqPaths } from '@doqs/analog/config';
 import { parseDoqContent, parseDoqDocument } from './doq-rich-content';
+import { localizeCallouts } from './doq-callouts';
 import { DoqTabsComponent } from './doq-tabs.component';
 import { DoqResolvedDocument } from './doq-document-resolver';
 
@@ -93,7 +94,7 @@ interface DocAttributes { title?: string; description?: string; order?: number; 
             </div>
           }
           @if (config.slots?.documentAfterContent; as slot) { <div class="doq-region" data-pagefind-ignore><ng-container *ngComponentOutlet="slot" /></div> }
-          <nav class="doq-pagination" aria-label="Page navigation" data-pagefind-ignore>
+          <nav class="doq-pagination" [attr.aria-label]="i18n.t('pagination.label')" data-pagefind-ignore>
             @if (previous(); as prev) { <a [routerLink]="localize(prev.routePath)"><span>{{ i18n.t('pagination.previous') }}</span><strong>← {{ prev.title }}</strong></a> }
             @if (next(); as nxt) { <a class="next" [routerLink]="localize(nxt.routePath)"><span>{{ i18n.t('pagination.next') }}</span><strong>{{ nxt.title }} →</strong></a> }
           </nav>
@@ -242,7 +243,7 @@ export class DoqDocsComponent {
   /** The document cut at `::demo[id]` and `:::tabs`, without playgrounds: the 0.8 shape, kept for compatibility. The view renders `parts`. */
   readonly segments = computed(() => parseDoqContent(this.document()?.content ?? ''));
   /** The rendered document cut at its `::demo[id]`, `::playground[id]` directives and `:::tabs` groups; plain Markdown is one HTML segment. */
-  readonly parts = computed(() => parseDoqDocument(this.document()?.content ?? ''));
+  readonly parts = computed(() => localizeCallouts(parseDoqDocument(this.document()?.content ?? ''), type => this.i18n.t(`callout.${type}`)));
   /** The frontmatter demo, unless the Markdown already places that same demo inline. */
   readonly trailingDemo = computed(() => {
     const id = this.document()?.attributes.demo;

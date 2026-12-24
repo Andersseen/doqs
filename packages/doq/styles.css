@@ -28,6 +28,10 @@
   color: var(--doq-foreground); background: var(--doq-background); min-height: 68vh;
   font: inherit; isolation: isolate;
 }
+/* Documentation reads from the start edge even when the application centers its body, as a new Analog app does. */
+.doq-root,.doq-index,.doq-shell,.doq-not-found { text-align: start; }
+/* Code is always left to right, in right-to-left documentation too. */
+.doq-root pre { direction: ltr; text-align: left; }
 .doq-root *,.doq-index * { box-sizing: border-box; }
 .doq-shell * { box-sizing: border-box; }
 .doq-shell { min-height: 100vh; color: var(--doq-foreground); background: var(--doq-background); display: flex; flex-direction: column; font: inherit; isolation: isolate; }
@@ -63,12 +67,12 @@
 .doq-mobile-close { display: none; }
 .doq-overview { display: block; padding: .7rem .8rem; border-radius: .55rem; font-weight: 700; }
 .doq-nav-tree { list-style: none; margin: 0; padding: 0; }
-.doq-nav-tree .doq-nav-tree { margin-left: .65rem; padding-left: .25rem; border-left: 1px solid var(--doq-border); }
+.doq-nav-tree .doq-nav-tree { margin-inline-start: .65rem; padding-inline-start: .25rem; border-inline-start: 1px solid var(--doq-border); }
 .doq-nav-group { margin: 1.1rem 0 .35rem; color: var(--doq-muted); font-size: .68rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .doq-nav-group summary { padding: .45rem .8rem; border-radius: .45rem; cursor: pointer; }
 .doq-nav-group summary:hover { color: var(--doq-foreground); background: var(--doq-surface); }
 .doq-nav-group summary:focus-visible { outline: 3px solid var(--doq-focus); outline-offset: 2px; }
-.doq-nav-group .doq-nav-link { margin-left: .55rem; }
+.doq-nav-group .doq-nav-link { margin-inline-start: .55rem; }
 .doq-nav-link { display: block; padding: .55rem .8rem; color: var(--doq-muted)!important; border-radius: .5rem; transition: background-color .15s ease,color .15s ease; }
 .doq-nav-link:hover,.doq-overview:hover { background: var(--doq-surface); color: var(--doq-foreground)!important; }
 .doq-nav-link.is-active { background: color-mix(in srgb,var(--doq-primary) 11%,transparent); color: var(--doq-primary-text)!important; font-weight: 650; }
@@ -110,19 +114,19 @@
 .doq-markdown h2 { margin: 3rem 0 1rem; padding-top: .5rem; font-size: 1.55rem; letter-spacing: -.025em; line-height: 1.3; }
 .doq-markdown h3 { margin: 2rem 0 .75rem; font-size: 1.15rem; }
 .doq-markdown p,.doq-markdown ul,.doq-markdown ol { margin: 1rem 0; }
-.doq-markdown ul,.doq-markdown ol { padding-left: 1.5rem; }
+.doq-markdown ul,.doq-markdown ol { padding-inline-start: 1.5rem; }
 .doq-markdown ul { list-style: disc outside; }
 .doq-markdown ol { list-style: decimal outside; }
-.doq-markdown li { margin: .4rem 0; padding-left: .2rem; }
+.doq-markdown li { margin: .4rem 0; padding-inline-start: .2rem; }
 .doq-markdown a { color: var(--doq-primary-text); text-decoration: underline; text-underline-offset: 3px; }
-.doq-markdown blockquote { border-left: 3px solid var(--doq-primary); background: var(--doq-surface); margin: 1.5rem 0; padding: .8rem 1rem; border-radius: 0 .6rem .6rem 0; }
+.doq-markdown blockquote { border-inline-start: 3px solid var(--doq-primary); background: var(--doq-surface); margin: 1.5rem 0; padding: .8rem 1rem; border-radius: .6rem; border-start-start-radius: 0; border-end-start-radius: 0; }
 .doq-markdown pre { position: relative; background: var(--doq-code-background); color: var(--doq-code-foreground); border: 1px solid var(--doq-border); border-radius: .75rem; padding: 2.9rem 1.2rem 1.1rem; overflow: auto; font-size: .875rem; line-height: 1.7; }
 .doq-code-copy,.doq-pg-copy { position: absolute; right: .55rem; top: .5rem; border: 1px solid var(--doq-border); border-radius: .4rem; padding: .25rem .55rem; background: var(--doq-background); color: var(--doq-muted); font: inherit; font-size: .72rem; cursor: pointer; }
 .doq-code-copy:hover,.doq-pg-copy:hover { color: var(--doq-primary); border-color: var(--doq-primary); }
 .doq-markdown :not(pre)>code { background: var(--doq-code-background); border-radius: .25rem; padding: .12rem .35rem; font-size: .9em; }
 .doq-markdown table { border-collapse: collapse; display: block; overflow: auto; width: 100%; }
 .doq-markdown table:focus-visible { outline: 2px solid var(--doq-focus); outline-offset: 2px; }
-.doq-markdown th,.doq-markdown td { border: 1px solid var(--doq-border); padding: .65rem .8rem; text-align: left; }
+.doq-markdown th,.doq-markdown td { border: 1px solid var(--doq-border); padding: .65rem .8rem; text-align: start; }
 .doq-markdown th { background: var(--doq-surface); }
 /* "On this page". Inline box at medium widths, persistent sticky rail at wide widths. */
 .doq-toc { display: grid; gap: .7rem; align-content: start; min-width: 0; font-size: .78rem; color: var(--doq-muted); }
@@ -137,7 +141,7 @@
 .doq-toc:focus-visible { outline: 3px solid var(--doq-focus); outline-offset: 2px; border-radius: .4rem; }
 .doq-pagination { display: flex; justify-content: space-between; gap: 1rem; max-width: var(--doq-content-width); margin: 3rem 0 0; padding-top: 1.2rem; border-top: 1px solid var(--doq-border); }
 .doq-pagination a { display: grid; gap: .35rem; color: var(--doq-muted); }
-.doq-pagination a.next { text-align: right; margin-left: auto; }
+.doq-pagination a.next { text-align: end; margin-inline-start: auto; }
 .doq-pagination strong { color: var(--doq-primary); }
 .doq-index { padding: clamp(2rem,7vw,6rem) clamp(1.25rem,8vw,8rem); }
 .doq-index h1 { max-width: 45rem; }
@@ -167,7 +171,7 @@
 .doq-root .consumer-demo { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--doq-border); border-radius: .75rem; background: var(--doq-surface); }
 .doq-root .consumer-demo select,.doq-root .consumer-demo button { min-height: 2.5rem; }
 /* Rich Markdown blocks (0.4): callouts, tabs, steps and code presentation. Colors derive from the tokens above. */
-.doq-markdown .doq-callout { --doq-callout-color: var(--doq-callout-note); margin: 1.5rem 0; padding: .85rem 1rem .9rem 1rem; border: 1px solid color-mix(in srgb,var(--doq-callout-color) 38%,var(--doq-border)); border-left: 4px solid var(--doq-callout-color); border-radius: 0 .6rem .6rem 0; background: color-mix(in srgb,var(--doq-callout-color) 9%,var(--doq-background)); }
+.doq-markdown .doq-callout { --doq-callout-color: var(--doq-callout-note); margin: 1.5rem 0; padding: .85rem 1rem .9rem 1rem; border: 1px solid color-mix(in srgb,var(--doq-callout-color) 38%,var(--doq-border)); border-inline-start: 4px solid var(--doq-callout-color); border-radius: .6rem; border-start-start-radius: 0; border-end-start-radius: 0; background: color-mix(in srgb,var(--doq-callout-color) 9%,var(--doq-background)); }
 .doq-markdown .doq-callout[data-callout="tip"] { --doq-callout-color: var(--doq-callout-tip); }
 .doq-markdown .doq-callout[data-callout="important"] { --doq-callout-color: var(--doq-callout-important); }
 .doq-markdown .doq-callout[data-callout="warning"] { --doq-callout-color: var(--doq-callout-warning); }
@@ -203,13 +207,13 @@
 .doq-markdown .doq-code .doq-code-title { padding: .55rem 1.2rem; border-bottom: 1px solid var(--doq-border); background: var(--doq-surface); color: var(--doq-foreground); font-family: ui-monospace,SFMono-Regular,Menlo,monospace; font-size: .8rem; font-weight: 650; overflow-wrap: anywhere; }
 .doq-markdown .doq-code pre { margin: 0; border: 0; border-radius: 0; padding-top: 2.9rem; }
 .doq-markdown .doq-code pre[data-language]::before { top: .75rem; }
-.doq-markdown .doq-steps { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px solid var(--doq-border); }
-.doq-markdown .doq-steps > ol { margin: 0; padding-left: 1.6rem; list-style: decimal outside; }
-.doq-markdown .doq-steps > ol > li { margin: 0 0 1.75rem; padding-left: .5rem; }
+.doq-markdown .doq-steps { margin: 1.5rem 0; padding-inline-start: 1.25rem; border-inline-start: 2px solid var(--doq-border); }
+.doq-markdown .doq-steps > ol { margin: 0; padding-inline-start: 1.6rem; list-style: decimal outside; }
+.doq-markdown .doq-steps > ol > li { margin: 0 0 1.75rem; padding-inline-start: .5rem; }
 .doq-markdown .doq-steps > ol > li::marker { color: var(--doq-primary); font-weight: 750; }
 .doq-markdown .doq-steps > ol > li > :first-child { margin-top: 0; font-weight: 650; }
 .doq-markdown .doq-steps > ol > li > pre,.doq-markdown .doq-steps > ol > li > .doq-code { margin: 1rem 0; }
-@media (max-width: 720px) { .doq-markdown .doq-steps { padding-left: .5rem; } .doq-markdown .doq-steps > ol { padding-left: 1.3rem; } .doq-tabpanel { padding-inline: .75rem; } }
+@media (max-width: 720px) { .doq-markdown .doq-steps { padding-inline-start: .5rem; } .doq-markdown .doq-steps > ol { padding-inline-start: 1.3rem; } .doq-tabpanel { padding-inline: .75rem; } }
 /* Wide screens: the persistent three-column documentation layout. Both rails stick, the article scrolls. */
 @media (min-width: 1280px) {
   .doq-root { grid-template-columns: var(--doq-sidebar-width) minmax(0,1fr) var(--doq-toc-width); }
@@ -261,7 +265,7 @@
 .doq-version { position: relative; margin: 0 0 .75rem; font-size: .875rem; }
 .doq-version-summary { display: flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: .4rem .8rem; border: 1px solid var(--doq-border); border-radius: .6rem; background: var(--doq-surface); color: var(--doq-foreground); cursor: pointer; list-style: none; }
 .doq-version-summary::-webkit-details-marker { display: none; }
-.doq-version-summary::after { content: "▾"; margin-left: auto; }
+.doq-version-summary::after { content: "▾"; margin-inline-start: auto; }
 .doq-version-summary:hover { border-color: var(--doq-primary); }
 .doq-version-summary:focus-visible,.doq-version-link:focus-visible { outline: 3px solid var(--doq-focus); outline-offset: 2px; }
 .doq-version-prefix { color: var(--doq-foreground); opacity: .85; }

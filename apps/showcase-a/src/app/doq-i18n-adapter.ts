@@ -11,6 +11,7 @@ const spanish: Partial<Record<DoqMessageKey, string>> = {
   'nav.close': 'Cerrar navegación',
   'nav.overview': 'Resumen',
   'toc.title': 'En esta página',
+  'pagination.label': 'Paginación',
   'pagination.previous': 'Anterior',
   'pagination.next': 'Siguiente',
   'search.trigger': 'Buscar',
@@ -21,6 +22,11 @@ const spanish: Partial<Record<DoqMessageKey, string>> = {
   'version.prefix': 'Versión',
   'locale.prefix': 'Idioma',
   'locale.listLabel': 'Idiomas de la documentación',
+  'callout.note': 'Nota',
+  'callout.tip': 'Consejo',
+  'callout.important': 'Importante',
+  'callout.warning': 'Advertencia',
+  'callout.caution': 'Precaución',
 };
 
 const arabic: Partial<Record<DoqMessageKey, string>> = {
@@ -30,6 +36,7 @@ const arabic: Partial<Record<DoqMessageKey, string>> = {
   'nav.close': 'إغلاق التنقل',
   'nav.overview': 'نظرة عامة',
   'toc.title': 'في هذه الصفحة',
+  'pagination.label': 'التنقل بين الصفحات',
   'pagination.previous': 'السابق',
   'pagination.next': 'التالي',
   'search.trigger': 'بحث',
@@ -40,6 +47,11 @@ const arabic: Partial<Record<DoqMessageKey, string>> = {
   'version.prefix': 'الإصدار',
   'locale.prefix': 'اللغة',
   'locale.listLabel': 'لغات التوثيق',
+  'callout.note': 'ملاحظة',
+  'callout.tip': 'نصيحة',
+  'callout.important': 'مهم',
+  'callout.warning': 'تحذير',
+  'callout.caution': 'تنبيه',
 };
 
 /** A provider-neutral, URL-derived host adapter used to exercise reactive localized chrome. */

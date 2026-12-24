@@ -1,7 +1,8 @@
 import { Component, OnDestroy, signal } from '@angular/core';
-import { screen, within } from '@testing-library/angular';
+import { screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { type DoqI18nAdapter, provideDoqI18n } from '../../src/public-api';
 import { FakeDoc } from './content-state';
 import { renderDocs } from './harness';
 
@@ -34,6 +35,25 @@ describe('rich content: callouts', () => {
     expect(note.textContent).not.toContain('[!WARNING]');
     expect(container.querySelectorAll('blockquote')).toHaveLength(1);
     expect(screen.getByText('An ordinary quote').closest('blockquote')).toBeTruthy();
+  });
+
+  it('COMP-150: takes the callout titles and the pagination name from the application messages, in the page and in tabs', async () => {
+    const locale = signal('es');
+    const spanish: Record<string, string> = { 'callout.note': 'Nota <1>', 'callout.warning': 'Advertencia', 'pagination.label': 'Paginación' };
+    const adapter: DoqI18nAdapter = {
+      locale: locale.asReadonly(),
+      direction: signal('ltr' as const).asReadonly(),
+      translate: (key, fallback) => (locale() === 'es' ? (spanish[key] ?? fallback) : fallback),
+      localize: path => path,
+    };
+    const body = `<blockquote><p>[!NOTE]\nTexto</p></blockquote>${group('Avisos', [['Uno', '<blockquote><p>[!WARNING]\nCuidado</p></blockquote>']])}`;
+    const { container } = await open(body, { providers: [provideDoqI18n(adapter)] });
+    const titles = () => Array.from(container.querySelectorAll('.doq-callout-title'), node => node.textContent);
+    await waitFor(() => expect(titles()).toEqual(['Nota <1>', 'Advertencia']));
+    expect(screen.getByRole('navigation', { name: 'Paginación' })).toBeTruthy();
+    locale.set('en');
+    await waitFor(() => expect(titles()).toEqual(['Note', 'Warning']));
+    expect(screen.getByRole('navigation', { name: 'Page navigation' })).toBeTruthy();
   });
 
   it('COMP-081: excludes the callout title from search but not its body', async () => {
