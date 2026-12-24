@@ -4,6 +4,7 @@ import { ContentRenderer, injectContentFilesMap, parseRawContentFile } from '@an
 import { DoqDocumentAttributes, normalizeDoqPathsFull } from '@doqs/analog/config';
 import { DOQ_CONFIG } from '@doqs/analog/config';
 import { injectDoqDocuments, resolveDoqRouteCatalog } from './doq-catalog';
+import { injectDoqLinkRewriter } from './doq-content-links';
 
 interface DocAttributes extends DoqDocumentAttributes {}
 
@@ -42,6 +43,7 @@ export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (
 
   const contentMap = injectContentFilesMap();
   const renderer = inject(ContentRenderer);
+  const rewriteLinks = injectDoqLinkRewriter(config);
   const pendingTasks = inject(PendingTasks);
   const contentBase = `src/content/${sourceCatalog.contentDirectory}/${slug}`;
   const candidates = new Set([`${contentBase}.md`, `${contentBase}/index.md`]);
@@ -58,7 +60,7 @@ export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (
       slug,
       // The catalog's values: a page without a title shows its file name, and numbers and dates are already text.
       attributes: { ...parsed.attributes, title: source.title, description: source.attributes.description, group: source.attributes.group },
-      content: parsed.content,
+      content: rewriteLinks(parsed.content, source, sourceCatalog),
       toc: rendered.toc,
       basePath: sourceCatalog.basePath,
     };

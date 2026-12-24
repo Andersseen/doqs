@@ -11,6 +11,7 @@ Analog 3 support, and three content failures that shipped broken documentation a
 - **A page without a title renders with its file name**, as documented, instead of "Documentation page not found".
 - **`::demo[button]` and `demo: button` mount the application's own `button` demo.** The deprecated built-in example only answers when the application registers none.
 - **Documentation keeps its text at the start edge** when the application centers its body, as a new Analog app does. In right-to-left documentation, lists, quotes, callouts and nested navigation now follow the reading direction, and code stays left to right.
+- **Relative links between Markdown files work.** `[Install](./install.md#npm)` did nothing when clicked. Doqs now turns it into the public URL, with custom slugs, `index.md` folders, queries and anchors, in the version and language of the page. With `fallback: 'default-locale'`, a link to a page without translation opens the original. A target that does not exist is reported in the build log and by `doq doctor` (`content.links`), and does not stop the build. Absolute paths and URLs are left as written.
 - **A file name with extra dots is named in the error.** With Analog 2, `v1.2.md` failed the build with `invalid prerender slug "" for ""`; below a subfolder it silently claimed the folder's route instead.
 
 ### Added

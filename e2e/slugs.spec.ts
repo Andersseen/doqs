@@ -41,6 +41,30 @@ test.describe('E2E-002 nested and custom slugs', () => {
     }
   });
 
+  test('E2E-135 relative links between Markdown files open the public URL, in place and in the same version', async ({
+    page,
+    request,
+  }) => {
+    const html = await (await request.get(`${apps.a.url}/docs/guides/routing`)).text();
+    expect(html).toContain('href="/docs/components/button#choose-a-style"');
+    for (const [from, name, to, heading] of [
+      ['/docs/guides/routing', 'button page', '/docs/components/button#choose-a-style', 'Choose a style'],
+      [
+        '/docs/v/1/legacy/alerts',
+        'the legacy palette',
+        '/docs/v/1/legacy/theming#overriding-tokens',
+        'Overriding tokens',
+      ],
+    ] as const) {
+      await page.goto(`${apps.a.url}${from}`);
+      await page.evaluate(() => Object.assign(window, { samePage: true }));
+      await page.getByRole('article').getByRole('link', { name }).click();
+      await expect(page).toHaveURL(`${apps.a.url}${to}`);
+      await expect(page.getByRole('heading', { level: 2, name: heading })).toBeInViewport();
+      expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
+    }
+  });
+
   test('links to a custom slug from the index use the public URL', async ({ page }) => {
     await page.goto(`${apps.b.url}/`);
     const link = page.getByRole('link', { name: /Getting started/ }).first();

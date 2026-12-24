@@ -43,7 +43,11 @@ Use one `##` per section; the page's `<h1>` comes from `title`. The table of con
 
 ## Links
 
-Link to other documents with absolute site paths: `[Installation](/docs/installation)`. Links are normal anchors, and every target is a prerendered page.
+Link to another document with its public URL, `[Installation](/docs/installation)`, or with the relative path of its Markdown file, `[Installation](../installation.md#packages)`. The second form also works on GitHub and in editors: Doqs replaces it with the public URL, including a custom `slug` and `index.md` folders.
+
+A relative link stays in the version and language of its page. When the target is not translated, it opens the default language if `fallback` is `'default-locale'`. If the file does not exist, the build log says `Doq: broken link to …` with the file that contains it, and `pnpm exec doq doctor` lists it; the build does not stop.
+
+Absolute paths and URLs are left as written.
 
 ## Code
 

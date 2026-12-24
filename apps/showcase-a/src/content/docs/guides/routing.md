@@ -17,7 +17,7 @@ src/content/docs/
     button.md
 ```
 
-Each file's frontmatter supplies the visible title, description, and optional order or group. Analog's content API provides the body and attributes.
+Each file's frontmatter supplies the visible title, description, and optional order or group. See the [button page](../components/button.md#choose-a-style) for an example. Analog's content API provides the body and attributes.
 
 ## Generated navigation
 
