@@ -1,7 +1,7 @@
 import { inject, PendingTasks } from '@angular/core';
 import { ResolveFn } from '@angular/router';
 import { ContentRenderer, injectContentFilesMap, parseRawContentFile } from '@analogjs/content';
-import { DoqDocumentAttributes, normalizeDoqPathsFull } from '@doqs/analog/config';
+import { DoqDocument, DoqDocumentAttributes, normalizeDoqPathsFull } from '@doqs/analog/config';
 import { DOQ_CONFIG } from '@doqs/analog/config';
 import { injectDoqDocuments, resolveDoqRouteCatalog } from './doq-catalog';
 import { injectDoqLinkRewriter } from './doq-content-links';
@@ -21,7 +21,7 @@ export interface DoqResolvedDocument {
 /** Resolve content before DoqDocsComponent creates its first view, on SSR and on initial client navigation. */
 export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (route, state) => {
   const config = inject(DOQ_CONFIG);
-  const slug = route.paramMap.get(config.routeParam ?? 'slug') ?? '';
+  const slug = (route.paramMap.get(config.routeParam ?? 'slug') ?? '').normalize('NFC');
   if (!slug || route.data['doqUnknownVersion']) return null;
 
   const catalog = resolveDoqRouteCatalog(config, route.data, state.url);
@@ -45,8 +45,7 @@ export const resolveDoqDocument: ResolveFn<DoqResolvedDocument | null> = async (
   const renderer = inject(ContentRenderer);
   const rewriteLinks = injectDoqLinkRewriter(config);
   const pendingTasks = inject(PendingTasks);
-  const contentBase = `src/content/${sourceCatalog.contentDirectory}/${slug}`;
-  const candidates = new Set([`${contentBase}.md`, `${contentBase}/index.md`]);
+  const candidates = contentMapKeys(source, sourceCatalog.contentDirectory);
   const key = Object.keys(contentMap).find(candidate => candidates.has(canonicalFilename(candidate, sourceCatalog.contentDirectory)));
   const load = key ? contentMap[key] : undefined;
   if (!load) return null;
@@ -83,8 +82,27 @@ function readContentModule(loaded: unknown): { content: string; attributes: DocA
   return { content: module.default, attributes: module.metadata ?? {} };
 }
 
+/**
+ * The keys under which Analog's content map can hold a document. Analog replaces the file name with the frontmatter `slug`: in
+ * the file's own folder, or below the first content folder when the slug has a slash.
+ */
+function contentMapKeys(document: DoqDocument, contentDirectory: string): ReadonlySet<string> {
+  const base = `src/content/${contentDirectory}/${document.slug}`;
+  const keys = [`${base}.md`, `${base}/index.md`];
+  const slug: unknown = document.attributes.slug;
+  if (typeof slug === 'string' && slug) {
+    const file = canonicalFilename(document.sourceFilename, contentDirectory);
+    const folder = slug.includes('/') ? `src/content/${contentDirectory.split('/')[0]}` : file.slice(0, file.lastIndexOf('/'));
+    keys.push(`${folder}/${slug}.md`.replace(/\/{2,}/g, '/'));
+  }
+  return new Set(keys.map(key => key.normalize('NFC')));
+}
+
+/** Analog percent-encodes the file name in its content map (`instalaci%C3%B3n.md`), and macOS can store accents decomposed. */
 function canonicalFilename(filename: string, contentDirectory: string): string {
-  const normalized = filename.replace(/\\/g, '/');
+  let normalized = filename.replace(/\\/g, '/');
+  try { normalized = decodeURI(normalized); } catch { /* A literal percent sign in a folder name. */ }
+  normalized = normalized.normalize('NFC');
   const marker = `src/content/${contentDirectory}/`;
   const index = normalized.lastIndexOf(marker);
   return index < 0 ? normalized : normalized.slice(index);

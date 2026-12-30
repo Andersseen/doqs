@@ -1,5 +1,6 @@
+import { listDoqMarkdown } from './doq-build-files';
 import { doqPrerenderRoute } from './doq-document';
-import { DoqResolvedI18n, DoqI18nConfig, getDoqCatalogs, normalizeDoqI18n } from './doq-i18n';
+import { DoqCatalog, DoqResolvedI18n, DoqI18nConfig, getDoqCatalogs, normalizeDoqI18n } from './doq-i18n';
 import { DoqResolvedVersioning, DoqVersioning, normalizeContentDirectory, normalizeDoqVersioning } from './doq-versions';
 
 /** The values shared by Angular runtime config and Analog's build-time prerender config. */
@@ -72,7 +73,9 @@ export function normalizeDoqPathsFull(paths: DoqPaths): DoqResolvedPaths {
 export function doqPrerenderRoutes(paths: DoqPaths): readonly (string | DoqPrerenderContentRoute)[] {
   const normalized = normalizeDoqPathsFull(paths);
   const reserved = normalized.versioning?.pathSegment;
-  return getDoqCatalogs(normalized).flatMap((catalog): (string | DoqPrerenderContentRoute)[] => [
+  const catalogs = getDoqCatalogs(normalized);
+  assertArchivesHaveContent(catalogs);
+  return catalogs.flatMap((catalog): (string | DoqPrerenderContentRoute)[] => [
     catalog.basePath,
     {
       contentDir: `src/content/${catalog.contentDirectory}`,
@@ -80,4 +83,17 @@ export function doqPrerenderRoutes(paths: DoqPaths): readonly (string | DoqPrere
       transform: file => doqPrerenderRoute(file, catalog.basePath, catalog.current ? reserved : undefined),
     },
   ]);
+}
+
+/**
+ * An archive without Markdown breaks the version selector of every page, and the build would still exit 0 with empty pages. Only
+ * checked when the current documentation is found from the working directory, so a different layout is never misjudged.
+ */
+function assertArchivesHaveContent(catalogs: readonly DoqCatalog[]): void {
+  const archives = catalogs.filter(catalog => !catalog.current);
+  if (!archives.length || !catalogs.some(catalog => catalog.current && listDoqMarkdown(catalog.contentDirectory)?.length)) return;
+  for (const { version, contentDirectory } of archives) {
+    if (listDoqMarkdown(contentDirectory)?.length) continue;
+    throw new Error(`Doq: version "${version.id}" has no Markdown documents in src/content/${contentDirectory}. Add its files, or remove the version from "versioning.archives".`);
+  }
 }

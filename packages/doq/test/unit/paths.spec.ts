@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { doqPrerenderRoutes, normalizeDoqPaths } from '../../config/src/lib/doq-paths';
 import { defineDoqConfig, provideDoq } from '../../config/src/lib/doq-config';
 
@@ -43,6 +46,47 @@ describe('UNIT-002 doqPrerenderRoutes', () => {
     if (typeof content === 'string') throw new Error('expected a content route');
     expect(content.transform({ name: 'install', relativePath: 'guides' })).toBe('/learn/guides/install');
     expect(content.transform({ name: 'x', relativePath: 'guides', attributes: { slug: 'start-here' } })).toBe('/learn/start-here');
+  });
+
+  it.each([
+    ['instalación', undefined],
+    ['instalación'.normalize('NFD'), undefined],
+    ['quick', 'instalación'.normalize('NFD')],
+  ])('gives one URL to both spellings of an accent (%s, slug %s)', (name, slug) => {
+    const content = doqPrerenderRoutes({ contentDirectory: 'docs' })[1];
+    if (typeof content === 'string') throw new Error('expected a content route');
+    expect(content.transform({ name, attributes: { slug } })).toBe('/docs/instalación'.normalize('NFC'));
+  });
+
+  describe('with an archived version', () => {
+    const paths = { contentDirectory: 'docs', versioning: { current: { id: 'latest' }, archives: [{ id: '1.3', contentDirectory: 'docs-v1-3' }] } };
+    let root: string;
+    const write = async (file: string) => {
+      await mkdir(join(root, 'src/content', file, '..'), { recursive: true });
+      await writeFile(join(root, 'src/content', file), '');
+    };
+    beforeEach(async () => {
+      root = await mkdtemp(join(tmpdir(), 'doq-paths-'));
+      vi.spyOn(process, 'cwd').mockReturnValue(root);
+    });
+    afterEach(async () => {
+      vi.restoreAllMocks();
+      await rm(root, { recursive: true, force: true });
+    });
+
+    it('stops the build when the archive has no Markdown, naming the version and the folder', async () => {
+      await write('docs/a.md');
+      const message = 'Doq: version "1.3" has no Markdown documents in src/content/docs-v1-3. Add its files, or remove the version from "versioning.archives".';
+      expect(() => doqPrerenderRoutes(paths)).toThrow(message);
+      await write('docs-v1-3/notes.txt');
+      expect(() => doqPrerenderRoutes(paths)).toThrow(message);
+      await write('docs-v1-3/guides/a.md');
+      expect(doqPrerenderRoutes(paths)).toHaveLength(4);
+    });
+
+    it('does not judge an archive when the documentation is not below the working directory', () => {
+      expect(doqPrerenderRoutes(paths)).toHaveLength(4);
+    });
   });
 
   it('rejects invalid paths before producing any route', () => {

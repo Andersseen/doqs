@@ -1,7 +1,7 @@
 // `doq doctor`: read-only diagnosis of the Doqs integration in a consumer project. Never executes project code.
 import { dirname, join, resolve } from 'node:path';
 import { CliError, exists, parseFrontmatter, readText, rel, walk } from './source.mjs';
-import { CONCURRENT_BUILD_RACE, inspectProject, publicPath, readInstalled, readPackage } from './project.mjs';
+import { CONCURRENT_BUILD_RACE, inspectProject, publicPath, readInstalled, readPackage, valueImports } from './project.mjs';
 import { satisfies } from './semver.mjs';
 
 const SLUG_SEGMENT = /^[\p{L}\p{N}_~-]+$/u;
@@ -29,13 +29,14 @@ async function analyzeContent(root, srcDir, directory, basePath, reserved) {
   const files = await walk(dir, name => name.endsWith('.md'));
   const routes = new Map();
   const issues = { noFrontmatter: [], unclosed: [], noTitle: [], badText: [], badSlug: [], badOrder: [], badLinks: [], duplicates: [], reserved: [] };
+  const known = new Set(files.map(file => file.normalize('NFC')));
   for (const file of files) {
     const name = rel(root, file);
     const text = (await readText(file)) ?? '';
     const parsed = parseFrontmatter(text);
     for (const target of relativeMarkdownLinks(text)) {
       const linked = resolve(dirname(file), target);
-      if (rel(join(root, srcDir, 'content'), linked).startsWith('..') || !(await exists(linked))) issues.badLinks.push(`${name} (${target})`);
+      if (rel(join(root, srcDir, 'content'), linked).startsWith('..') || !(known.has(linked.normalize('NFC')) || (await exists(linked)))) issues.badLinks.push(`${name} (${target})`);
     }
     if (parsed.state === 'none') issues.noFrontmatter.push(name);
     if (parsed.state === 'unclosed') issues.unclosed.push(name);
@@ -45,7 +46,7 @@ async function analyzeContent(root, srcDir, directory, basePath, reserved) {
     if (parsed.attributes.order !== undefined && !Number.isFinite(Number(parsed.attributes.order))) issues.badOrder.push(name);
     const source = rel(join(root, srcDir, 'content', directory), file).replace(/\.md$/, '').replace(/\/index$/, '');
     const explicit = parsed.attributes.slug;
-    const slug = (explicit !== undefined ? explicit : source).trim().replace(/^\/+|\/+$/g, '');
+    const slug = (explicit !== undefined ? explicit : source).trim().replace(/^\/+|\/+$/g, '').normalize('NFC');
     if (!slug || slug.split('/').some(part => !SLUG_SEGMENT.test(part))) {
       issues.badSlug.push(`${name} (slug "${slug}")`);
       continue;
@@ -197,7 +198,14 @@ export async function runDoctor(options) {
     add('setup.prerender', has(/doqPrerenderRoutes/) ? 'PASS' : 'FAIL', 'Prerender routes', has(/doqPrerenderRoutes/) ? 'doqPrerenderRoutes() is used' : 'doqPrerenderRoutes() is not used', 'Static output only contains documentation pages that are prerendered.', has(/doqPrerenderRoutes/) ? undefined : 'Spread doqPrerenderRoutes(doqPaths) into analog({ prerender: { routes } }).', vite.path);
     add('setup.highlighter', has(/highlighter\s*:/) ? 'PASS' : 'WARN', 'Markdown highlighter', has(/highlighter\s*:/) ? 'analog({ content: { highlighter } }) is set' : 'no content.highlighter option found', 'Doqs README requires a highlighter ("prism" or "shiki") for code blocks, tabs and demos.', has(/highlighter\s*:/) ? undefined : "Set analog({ content: { highlighter: 'prism' } }).", vite.path);
     add('setup.deterministic', has(/doqDeterministicMarkdown/) ? 'PASS' : 'WARN', 'Deterministic Markdown plugin', has(/doqDeterministicMarkdown/) ? 'doqDeterministicMarkdown() is used' : 'not used', 'Without it, an upstream Analog race can give duplicate headings different ids between builds (heading links and search anchors then disagree).', has(/doqDeterministicMarkdown/) ? undefined : "Add doqDeterministicMarkdown() from '@doqs/analog/vite' next to analog().", vite.path);
+    const runtimeNames = valueImports(vite.code, '@doqs/analog');
+    add('setup.vite-import', runtimeNames.length ? 'WARN' : 'PASS', 'Doqs imports in the Vite configuration', runtimeNames.length ? `${runtimeNames.join(', ')} imported from '@doqs/analog'` : "nothing is imported from '@doqs/analog'", "That entry loads Angular's router before the compiler is available, so with Analog 3 the build stops with \"needs to be compiled using the JIT compiler\", depending on the order of the imports.", runtimeNames.length ? "Import it from '@doqs/analog/config' instead." : undefined, vite.path);
     const platform = await readInstalled(root, '@analogjs/platform');
+    if (platform && satisfies(platform.version, '>=3.0.0') === true) {
+      const composedHere = has(/['"]@analogjs\/platform['"]/);
+      const missing = ['angular', 'nitro'].filter(name => !has(new RegExp(`['"]@analogjs/vite-plugin-${name}['"]`)));
+      add('setup.analog-plugins', !composedHere ? 'UNKNOWN' : missing.length ? 'FAIL' : 'PASS', 'Angular and Nitro plugins (Analog 3)', !composedHere ? `analog() is not imported in ${vite.path}` : missing.length ? `not imported: ${missing.map(name => `@analogjs/vite-plugin-${name}`).join(', ')}` : 'both are imported', 'Analog 3 no longer adds them. Without them the build can exit 0 and write no page.', !composedHere ? 'Check that angular() and nitro() are in the plugins next to analog().' : missing.length ? `Add ${missing.map(name => `${name}()`).join(' and ')} after analog() in plugins, imported from ${missing.map(name => `'@analogjs/vite-plugin-${name}'`).join(' and ')}.` : undefined, vite.path);
+    }
     if (platform) {
       const sequential = has(/doqSequentialBuilds\s*\(/);
       const needed = satisfies(platform.version, CONCURRENT_BUILD_RACE) !== false;

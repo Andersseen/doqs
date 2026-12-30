@@ -68,13 +68,13 @@ try {
       Object.keys(manifest.exports),
       [
         '.',
+        './config',
         './search-index',
         './vite',
         './api-reference',
         './content',
         './styles.css',
         './package.json',
-        './config',
       ].filter((key) => key in manifest.exports),
     );
     assert.ok(manifest.exports['.'].types && manifest.exports['.'].default);

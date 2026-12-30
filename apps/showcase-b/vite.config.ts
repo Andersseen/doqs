@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import analog from '@analogjs/platform';
 import tailwindcss from '@tailwindcss/vite';
-import { doqPrerenderRoutes } from '@doqs/analog';
+import { doqPrerenderRoutes } from '@doqs/analog/config';
 import { doqDeterministicMarkdown } from '@doqs/analog/vite';
 import { doqPaths } from './src/doq.paths';
 

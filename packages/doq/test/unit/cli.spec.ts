@@ -321,6 +321,38 @@ describe('UNIT-074 doq doctor', () => {
     else expect(step).toBeUndefined();
   });
 
+  it.each([
+    ["import { doqPrerenderRoutes } from '@doqs/analog';", 'WARN'],
+    ["import {\n  type DoqPaths,\n  doqPrerenderRoutes as routes,\n} from \"@doqs/analog\";", 'WARN'],
+    ["import * as doqs from '@doqs/analog';", 'WARN'],
+    ["import { doqPrerenderRoutes } from '@doqs/analog/config';", 'PASS'],
+    ["import type { DoqPaths } from '@doqs/analog';\nimport { type DoqConfig } from '@doqs/analog';", 'PASS'],
+    ["// import { doqPrerenderRoutes } from '@doqs/analog';", 'PASS'],
+  ])('warns when the Vite configuration loads the Angular library: %s', async (line, expected) => {
+    await healthy();
+    await write('vite.config.ts', `import analog from '@analogjs/platform';\n${line}\n`);
+    const finding = (await runDoctor(doctorOptions())).findings.find(item => item.id === 'setup.vite-import');
+    expect(finding?.status).toBe(expected);
+    if (expected === 'WARN') expect(finding?.fix).toContain('@doqs/analog/config');
+  });
+
+  it('requires the separate Angular and Nitro plugins with Analog 3 only', async () => {
+    await healthy();
+    const angular = "import angular from '@analogjs/vite-plugin-angular';\n";
+    const nitro = "import nitro from '@analogjs/vite-plugin-nitro';\n";
+    const check = async (code: string) => {
+      await write('vite.config.ts', code);
+      return (await runDoctor(doctorOptions())).findings.find(item => item.id === 'setup.analog-plugins');
+    };
+    const analog = "import analog from '@analogjs/platform';\n";
+    expect(await check(analog)).toBeUndefined();
+    await manifest('@analogjs/platform', '3.2.1');
+    expect(await check(analog)).toMatchObject({ status: 'FAIL', fix: expect.stringContaining('angular() and nitro() after analog()') });
+    expect(await check(analog + angular)).toMatchObject({ status: 'FAIL', found: 'not imported: @analogjs/vite-plugin-nitro' });
+    expect(await check(analog + angular + nitro)).toMatchObject({ status: 'PASS' });
+    expect(await check("import { preset } from './preset';\n")).toMatchObject({ status: 'UNKNOWN' });
+  });
+
   it('fails when the stylesheet or providers are missing', async () => {
     await healthy();
     await rm(join(root, 'src/styles.css'));

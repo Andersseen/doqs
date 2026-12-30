@@ -30,6 +30,7 @@ import { HeroStage } from '../components/hero-stage';
 import { SectionHeading } from '../components/section-heading';
 import { ProductPreview } from '../components/product-preview';
 import { CopyCommand } from '../copy-command';
+import { quickstartFiles } from '../../lib/quickstart';
 import { installCommand, siteLinks } from '../../lib/site-config';
 
 interface Capability {
@@ -68,56 +69,7 @@ const apiCommand = `pnpm exec doq-api generate --entry src/public-api.ts
 pnpm exec doq-api check --entry src/public-api.ts`;
 
 const examples: readonly CodeExample[] = [
-  {
-    id: 'paths',
-    tab: 'Shared paths',
-    file: 'src/doq.paths.ts',
-    code: `// shared by vite.config.ts, so no Angular components here
-export const doqPaths = {
-  contentDirectory: 'docs',
-  basePath: '/docs',
-  // optional: keep older releases readable at /docs/v/1.3
-  versioning: {
-    current: { id: 'latest', label: 'Latest' },
-    archives: [{ id: '1.3', label: 'v1.3', contentDirectory: 'docs-v1-3' }],
-  },
-} as const;`,
-  },
-  {
-    id: 'analog',
-    tab: 'Analog prerender',
-    file: 'vite.config.ts',
-    code: `// Analog configuration: prerender routes
-import { doqPrerenderRoutes } from '@doqs/analog';
-import { doqPaths } from './src/doq.paths';
-
-analog({
-  ssr: true,
-  static: true,
-  content: { highlighter: 'prism' },
-  prerender: { routes: async () => ['/', ...doqPrerenderRoutes(doqPaths)] },
-});`,
-  },
-  {
-    id: 'providers',
-    tab: 'Angular providers',
-    file: 'src/app/app.config.ts',
-    code: `// Doqs configuration next to Analog's providers
-import { provideContent, withMarkdownRenderer } from '@analogjs/content';
-import { provideFileRouter, withExtraRoutes } from '@analogjs/router';
-import { defineDoqConfig, doqRoutes, provideDoq } from '@doqs/analog';
-import { doqPaths } from '../doq.paths';
-
-const doqConfig = defineDoqConfig({ ...doqPaths, sidebar: 'left', showTableOfContents: true });
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideFileRouter(withExtraRoutes(doqRoutes(doqConfig))),
-    provideContent(withMarkdownRenderer()),
-    provideDoq(doqConfig),
-  ],
-};`,
-  },
+  ...quickstartFiles,
   {
     id: 'api',
     tab: 'API reference',
