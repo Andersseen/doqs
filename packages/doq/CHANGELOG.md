@@ -13,6 +13,7 @@
 - **Only Markdown files create pages.** An image in the content folder produced an empty page such as `/docs/diagram`.
 - **Relative links work without `.md`.** `[Setup](./setup)` did nothing; it now opens the page, and a page that does not exist is reported like any broken link.
 - **The mobile menu scrolls.** The drawer grew as tall as its content instead of the screen, so the links below the fold could not be reached in documentation with many pages.
+- **A wide image fits the page.** In an application without a CSS reset it made the whole page scroll sideways on a phone.
 
 ### Changed
 
