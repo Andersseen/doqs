@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { injectDoqCatalog, injectDoqCatalogs, injectDoqDocuments, injectDoqVersion, resolveDoqCopy } from './doq-catalog';
 import { DOQ_CONFIG } from '@doqs/analog/config';
 import { DoqI18n } from './doq-i18n';
+import { groupDoqDocuments } from './doq-index-groups';
 import { DoqLocaleSwitcherComponent } from './doq-locale-switcher.component';
 import { DoqPageMetadata } from './doq-metadata';
 import { DoqSearchComponent } from './doq-search.component';
@@ -32,11 +33,27 @@ import { normalizeDoqPaths } from '@doqs/analog/config';
       <p class="doq-eyebrow">{{ i18n.label() }}</p><h1 tabindex="-1">{{ i18n.indexTitle() }}</h1>
       <p class="doq-description">{{ i18n.indexDescription() }}</p>
       @if (config.slots?.indexAfterIntro; as slot) { <ng-container *ngComponentOutlet="slot" /> }
-      <div class="doq-index-grid">
-        @for (item of navigation; track item.routePath) {
-          <a class="doq-index-card" [routerLink]="i18n.localize(item.routePath)"><span>{{ item.group }}</span><strong>{{ item.title }}</strong><p>{{ item.description }}</p><span class="doq-index-arrow">{{ i18n.t('index.readGuide') }}</span></a>
+      <ng-template #cards let-documents let-showGroup="showGroup">
+        <div class="doq-index-grid">
+          @for (item of documents; track item.routePath) {
+            <a class="doq-index-card" [routerLink]="i18n.localize(item.routePath)">@if (showGroup) { <span>{{ item.group }}</span> }<strong>{{ item.title }}</strong><p>{{ item.description }}</p><span class="doq-index-arrow">{{ i18n.t('index.readGuide') }}</span></a>
+          }
+        </div>
+      </ng-template>
+      @if (groups.length > 1) {
+        @for (group of groups; track group.label; let i = $index) {
+          <section class="doq-index-group" [attr.aria-labelledby]="'doq-index-group-' + i">
+            <h2 [id]="'doq-index-group-' + i">{{ group.label }}</h2>
+            @if (group.collapsed) {
+              <a class="doq-index-card doq-index-group-link" [routerLink]="i18n.localize(group.documents[0]!.routePath)"><strong>{{ group.documents[0]!.title }}</strong><p>{{ group.documents[0]!.description }}</p><span class="doq-index-arrow">{{ i18n.t('index.groupPages', { count: group.documents.length }) }}</span></a>
+            } @else {
+              <ng-container *ngTemplateOutlet="cards; context: { $implicit: group.documents, showGroup: false }" />
+            }
+          </section>
         }
-      </div>
+      } @else {
+        <ng-container *ngTemplateOutlet="cards; context: { $implicit: navigation, showGroup: true }" />
+      }
     </ng-template>
     @if (config.landmark === 'host') {
       <div class="doq-index" [style.--doq-content-width]="config.contentWidth" [attr.data-doq-version]="versioned ? version.id : null" [attr.data-doq-locale]="catalog.locale.id || null" data-toc="none"><ng-container *ngTemplateOutlet="content" /></div>
@@ -55,6 +72,8 @@ export class DoqIndexComponent {
   readonly versioned = this.versionContext.versioned;
   readonly copy = resolveDoqCopy(this.config);
   readonly navigation = injectDoqDocuments(this.config, this.version.id, this.catalog.locale.id || undefined);
+  /** Documents by `group`, in the order the sidebar lists them. */
+  protected readonly groups = groupDoqDocuments(this.navigation, this.config.index?.collapsedGroups ?? []);
   /** Every version leads to its own index from an index page, staying inside the active locale. */
   private readonly versionCatalogs = injectDoqCatalogs(this.config, this.catalog.locale.id || undefined);
   readonly versionLinks = this.versioned ? doqVersionLinks(this.versions.filter(version => !!this.versionCatalogs[version.id]), this.version.id, null, this.versionCatalogs) : [];

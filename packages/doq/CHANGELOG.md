@@ -8,8 +8,13 @@
 - **The Vite configuration no longer depends on the order of its imports.** With Analog 3, importing `doqPrerenderRoutes` from `@doqs/analog` before Angular's plugin stopped the build with "The injectable 'PlatformLocation' needs to be compiled using the JIT compiler". `doq init` and the documentation now import it from `@doqs/analog/config`, which works in any order. The export of the main entry stays.
 - **An archived version without Markdown stops the build** and names the version and its folder. Before, every page of the documentation was empty and the build exited 0.
 
+### Changed
+
+- **The documentation index lists the pages under a heading per `group`**, in the order of the sidebar, instead of one flat list. Documentation with a single group looks as before. The title of a card stays at the top whatever the length of its neighbours. Slots and `presentation` work the same. The group name is no longer repeated in each card when there are several groups.
+
 ### Added
 
+- `index: { collapsedGroups: ['API reference'] }` shows a group as one link with its number of pages, for generated reference pages. New message key `index.groupPages`.
 - `doq doctor` warns when `vite.config.*` imports values from `@doqs/analog` (`setup.vite-import`), and fails when Analog 3 is used without its `angular()` or `nitro()` plugin (`setup.analog-plugins`): that build exits 0 and writes no page.
 
 ## 0.17.0

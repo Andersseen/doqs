@@ -52,6 +52,19 @@ defineDoqConfig({
 
 `presentation` changes product-specific text: `documentationLabel`, `indexTitle`, `indexDescription` and `pageTitleSuffix` (document titles read `Title · Suffix`; an empty string removes the suffix).
 
+## Index page
+
+The index lists the pages under a heading per `group`, in the order of the sidebar. Groups with many generated pages can be shown as a single link with their page count:
+
+```ts
+defineDoqConfig({
+  ...doqPaths,
+  index: { collapsedGroups: ['API reference'] },
+});
+```
+
+The link opens the first page of the group, and the sidebar still lists all of them.
+
 ## Slots
 
 `slots.indexAfterIntro` and `slots.documentAfterContent` render a standalone component of yours on the index or after every document. They receive no inputs; inject your services instead.

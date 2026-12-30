@@ -23,6 +23,31 @@ describe('DoqIndexComponent', () => {
     expect(within(links[0]!).getByText('Start here')).toBeTruthy();
   });
 
+  it('COMP-161: lists the documents under a heading per group, in sidebar order, without repeating the group in each card', async () => {
+    await renderDocs({ docs: [...docs, { source: 'more', attributes: { title: 'More', group: 'Guide', order: 9 } }], url: '/docs' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Guide', 'Reference']);
+    const guide = screen.getByRole('region', { name: 'Guide' });
+    expect(within(guide).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/docs/intro', '/docs/guides/install', '/docs/more']);
+    expect(within(guide).getAllByText('Guide')).toHaveLength(1);
+  });
+
+  it('COMP-161: a single group needs no heading and keeps its name in the cards', async () => {
+    await renderDocs({ docs: docs.slice(0, 2), url: '/docs' });
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.getAllByText('Guide')).toHaveLength(2);
+  });
+
+  it('COMP-161: a collapsed group is one link to its first document, with the number of pages', async () => {
+    const api = ['index', 'a', 'b'].map((name, order): FakeDoc => ({ source: `api/${name}`, attributes: { title: name === 'index' ? 'API overview' : name, group: 'API', order: 100 + order } }));
+    await renderDocs({ docs: [...docs, ...api], url: '/docs', config: { index: { collapsedGroups: ['API', 'Reference', 'Not a group'] } } });
+    const links = within(screen.getByRole('region', { name: 'API' })).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/docs/api']);
+    expect(links[0]!.textContent).toContain('API overview');
+    expect(links[0]!.textContent).toContain('All 3 pages');
+    // One page is a normal card: there is nothing to summarise.
+    expect(within(screen.getByRole('region', { name: 'Reference' })).getByText('Read guide →')).toBeTruthy();
+  });
+
   it('COMP-001: custom slugs replace the source path in the card link', async () => {
     await renderDocs({ docs, url: '/docs' });
     const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'));
