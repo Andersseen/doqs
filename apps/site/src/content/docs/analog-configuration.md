@@ -35,7 +35,7 @@ import analog from '@analogjs/platform';
 import angular from '@analogjs/vite-plugin-angular';
 import nitro from '@analogjs/vite-plugin-nitro';
 import { doqPrerenderRoutes } from '@doqs/analog/config';
-import { doqContentImages, doqDeterministicMarkdown } from '@doqs/analog/vite';
+import { doqDeterministicMarkdown } from '@doqs/analog/vite';
 import { doqPaths } from './src/doq.paths';
 
 export default defineConfig({
@@ -50,7 +50,6 @@ export default defineConfig({
     angular(),
     nitro(),
     doqDeterministicMarkdown(),
-    doqContentImages(),
   ],
 });
 ```
@@ -62,7 +61,7 @@ export default defineConfig({
 import { defineConfig } from 'vite';
 import analog from '@analogjs/platform';
 import { doqPrerenderRoutes } from '@doqs/analog/config';
-import { doqContentImages, doqDeterministicMarkdown } from '@doqs/analog/vite';
+import { doqDeterministicMarkdown } from '@doqs/analog/vite';
 import { doqPaths } from './src/doq.paths';
 
 export default defineConfig({
@@ -75,7 +74,6 @@ export default defineConfig({
       prerender: { routes: async () => ['/', ...doqPrerenderRoutes(doqPaths)] },
     }),
     doqDeterministicMarkdown(),
-    doqContentImages(),
   ],
 });
 ```
@@ -87,7 +85,7 @@ These are complete files. Keep what your own configuration already has, such as 
 - With Analog 3, `angular()` and `nitro()` are separate plugins. Without them the build can finish without writing a page.
 - Import from `@doqs/analog/config` here, not from `@doqs/analog`: the main entry loads Angular's router and stops the build when it comes before Angular's plugin.
 - `content.highlighter` (`'prism'` or `'shiki'`) is required for code blocks, tabs and demos.
-- `doqContentImages()` publishes the [images you keep next to a page](/docs/guides/writing-markdown#images).
+- To keep [images next to a page](/docs/guides/writing-markdown#images), add `doqContentImages()` (Doqs 0.18 or later).
 - `doqDeterministicMarkdown()` is recommended: [why](/docs/operations/deterministic-vite-plugin). With Analog before 2.9.4, add `doqSequentialBuilds()` too: [why](/docs/operations/troubleshooting#the-page-shows-but-is-not-interactive-jit-compiler-unavailable).
 
 ## 3. Register the providers
