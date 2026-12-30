@@ -251,19 +251,20 @@
 .terminal-command + .terminal-command {
   margin-top: 0.85rem;
 }
-/* The height the playground takes at each width, reserved so that nothing moves when it arrives. */
+/* The height the playground takes at each width, reserved so that nothing moves when it arrives, with
+   room for two more lines: how the text wraps depends on the fonts of the system. */
 .live-demo {
   display: grid;
-  min-height: 77.6rem;
+  min-height: 80.6rem;
 }
 @media (min-width: 40rem) {
   .live-demo {
-    min-height: 62.8rem;
+    min-height: 65.8rem;
   }
 }
 @media (min-width: 48rem) and (max-width: 63.99rem), (min-width: 80rem) {
   .live-demo {
-    min-height: 57.2rem;
+    min-height: 60.2rem;
   }
 }
 .live-placeholder {
