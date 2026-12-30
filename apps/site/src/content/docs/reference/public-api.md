@@ -46,7 +46,7 @@ Every export of the browser entries is classified in `packages/doq/public-api.st
 | `provideDoq(config)` | function | Stable |
 | `doqRoutes(config?)` | function | Stable. Accepts `basePath`, `contentDirectory`, `routeParam`, `versioning`, `i18n` and `unmatched`, or the whole `DoqConfig` (the literal type was completed in 0.16) |
 | `doqPrerenderRoutes(paths)` | function | Stable |
-| `DoqConfig`, `DoqPaths`, `DoqSlots`, `DoqPresentation`, `DoqDemoRegistry` | types | Stable |
+| `DoqConfig`, `DoqPaths`, `DoqSlots`, `DoqPresentation`, `DoqIndexOptions`, `DoqDemoRegistry` | types | Stable |
 | `DoqLandmark` and `DoqConfig.landmark` (`'document'` \| `'host'`) | type, option | Stable (0.11): who renders the page's `main` |
 | `DoqUnmatched` and `DoqConfig.unmatched` (`'not-found'` \| `'continue'`) | type, option | Stable (0.11): whether host pages below the base path keep working |
 | `DoqSearchConfig`, `DoqSearchResult` | types | Stable |

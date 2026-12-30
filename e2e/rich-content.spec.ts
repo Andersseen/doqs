@@ -49,6 +49,8 @@ test.describe('rich Markdown authoring (0.4)', () => {
     await expect(tabs.first()).toBeFocused();
     await page.keyboard.press('Home');
     await expect(tabs.first()).toBeFocused();
+    // Focus moves at once; the panel follows with the next render, and Tab needs it in place.
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
     // One tab stop: Tab leaves the strip for the active panel, then the panel's copy button.
     await page.keyboard.press(nextFocusKey(page));
     await expect(page.getByRole('tabpanel')).toBeFocused();

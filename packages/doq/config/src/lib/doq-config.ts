@@ -16,6 +16,15 @@ export interface DoqSlots {
   documentAfterContent?: Type<unknown>;
 }
 
+/** What the documentation index shows. */
+export interface DoqIndexOptions {
+  /**
+   * Groups shown as one link with their number of pages instead of one card per document, by their `group` name. The link opens
+   * the first document of the group. Useful for generated API reference pages.
+   */
+  collapsedGroups?: readonly string[];
+}
+
 /** Product-specific copy. Every value is optional; omitted values keep Doq's defaults. */
 export interface DoqPresentation {
   /** Small label above headings and the navigation name (default "Documentation"; breadcrumb root defaults to "Docs"). */
@@ -67,6 +76,8 @@ export interface DoqConfig extends DoqPaths {
   playgrounds?: DoqPlaygroundRegistry;
   /** Optional host-owned composition points. */
   slots?: DoqSlots;
+  /** Optional settings of the documentation index, which lists the documents under their group. */
+  index?: DoqIndexOptions;
   /** Optional product-aware copy and page titles. */
   presentation?: DoqPresentation;
   /** Optional static full-text search. Disabled unless `enabled: true`; see `doq-search` for the indexing step. */

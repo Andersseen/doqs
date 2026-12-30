@@ -76,6 +76,7 @@ export const DOQ_DEFAULT_MESSAGES = {
   'index.title': 'Explore the docs',
   'index.description': 'Browse guides and references for this product.',
   'index.readGuide': 'Read guide →',
+  'index.groupPages': 'All {count} pages →',
   'nav.menu': '{label} menu',
   'nav.close': 'Close navigation',
   'nav.overview': 'Overview',

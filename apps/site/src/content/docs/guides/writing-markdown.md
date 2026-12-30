@@ -24,7 +24,7 @@ demo: product-button
 | --- | --- | --- |
 | `title` | the file name | Page heading, navigation label and document title |
 | `description` | none | Introduction text and meta description |
-| `group` | the folder, or `Guide` | Sidebar section |
+| `group` | the folder, or `Guide` | Sidebar and index section |
 | `order` | `100` | Sort position; ties sort by URL |
 | `slug` | the file path | Replaces the whole path below the mount path |
 | `demo` | none | A registered component appended to this document |

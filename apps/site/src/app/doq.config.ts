@@ -1,5 +1,6 @@
 import { defineDoqConfig, formatDoqUsage } from '@doqs/analog';
 import { doqPaths } from '../doq.paths';
+import { DocsPaths } from './docs-paths';
 import { EnterDemo } from './enter-demo';
 import { InstallDemo } from './install-demo';
 import { MovementPlaygroundComponent } from './movement-playground';
@@ -32,6 +33,8 @@ export const doqConfig = defineDoqConfig({
       ],
     },
   },
+  slots: { indexAfterIntro: DocsPaths },
+  index: { collapsedGroups: ['Content tooling API'] },
   presentation: {
     documentationLabel: 'Doqs documentation',
     indexTitle: 'Doqs documentation',

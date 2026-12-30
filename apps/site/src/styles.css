@@ -360,3 +360,25 @@
     min-height: min(18rem, 50vh);
   }
 }
+
+/* The documentation index shares the width and edges of the site header; its cards fill it in three columns when there is room. */
+.doq-index {
+  width: min(100% - 2rem, 70rem);
+  margin-inline: auto;
+  padding: 3rem 0 5rem;
+}
+.doq-index .doq-index-group,
+.doq-index > .doq-topbar {
+  max-width: none;
+}
+.doq-index .doq-index-grid {
+  max-width: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+.docs-path {
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  background: color-mix(in oklab, var(--primary) 6%, var(--background));
+}
+.docs-path:hover {
+  border-color: var(--primary);
+}

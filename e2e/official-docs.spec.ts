@@ -22,7 +22,11 @@ test.describe('E2E-100 the official site documents Doqs with Doqs', () => {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Docs', exact: true }).click();
     await expect(page).toHaveURL(`${docs}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Doqs documentation' })).toBeVisible();
-    await page.locator('main a[href="/docs/getting-started"]').click();
+    await expect(page.locator('main a.doq-index-card[href="/docs/getting-started"]')).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Where to start' })
+      .getByRole('link', { name: /Add docs to your app/ })
+      .click();
     await expect(page).toHaveURL(`${docs}/getting-started`);
     await expect(page).toHaveTitle('Getting started · Doqs');
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();

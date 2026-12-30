@@ -29,6 +29,7 @@
     "DoqPlaygroundOutput",
     "DoqPlaygroundRegistry",
     "DoqPresentation",
+    "DoqIndexOptions",
     "DoqPreviewSize",
     "DoqSearchConfig",
     "DoqSelectControl",

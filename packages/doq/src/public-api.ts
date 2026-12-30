@@ -21,7 +21,7 @@ export {
   DOQ_DEFAULT_PREVIEW_SIZES, DOQ_PLAYGROUND_EVENT_LIMIT, formatDoqEventPayload, formatDoqUsage, validateDoqPlaygrounds,
 } from '@doqs/analog/config';
 export type {
-  DoqDemoRegistry, DoqSlots, DoqPresentation, DoqConfig, DoqLandmark, DoqUnmatched, DoqPaths, DoqPrerenderContentRoute, DoqDocumentAttributes, DoqDocument,
+  DoqDemoRegistry, DoqSlots, DoqPresentation, DoqIndexOptions, DoqConfig, DoqLandmark, DoqUnmatched, DoqPaths, DoqPrerenderContentRoute, DoqDocumentAttributes, DoqDocument,
   DoqSearchConfig, DoqResolvedSearchConfig, DoqSearchResult, DoqExcerptSegment,
   DoqVersioning, DoqVersionConfig, DoqArchiveConfig, DoqResolvedVersioning, DoqVersion, DoqVersionLink,
   DoqI18nConfig, DoqLocaleConfig, DoqResolvedI18n, DoqResolvedLocale, DoqCatalog, DoqLocaleLink, DoqTextDirection,

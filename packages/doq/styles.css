@@ -149,12 +149,15 @@
 .doq-index { padding: clamp(2rem,7vw,6rem) clamp(1.25rem,8vw,8rem); }
 .doq-index h1 { max-width: 45rem; }
 .doq-index-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; max-width: 65rem; margin-top: 3rem; }
-.doq-index-card { display: grid; gap: .65rem; padding: 1.3rem; border: 1px solid var(--doq-border); border-radius: .9rem; background: var(--doq-surface); transition: border-color .15s ease,transform .15s ease; }
+.doq-index-group { max-width: 65rem; margin-top: 3rem; }
+.doq-index-group h2 { margin: 0 0 1rem; font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.3; overflow-wrap: anywhere; }
+.doq-index-group .doq-index-grid { margin-top: 0; }
+.doq-index-card { display: flex; flex-direction: column; gap: .65rem; padding: 1.3rem; border: 1px solid var(--doq-border); border-radius: .9rem; background: var(--doq-surface); transition: border-color .15s ease,transform .15s ease; }
 .doq-index-card:hover { border-color: var(--doq-primary); transform: translateY(-2px); }
 .doq-index-card span { color: var(--doq-muted); font-size: .75rem; }
 .doq-index-card strong { font-size: 1.1rem; }
 .doq-index-card p { margin: 0; color: var(--doq-muted); line-height: 1.5; }
-.doq-index-card .doq-index-arrow { color: var(--doq-primary); font-weight: 650; }
+.doq-index-card .doq-index-arrow { margin-top: auto; color: var(--doq-primary); font-weight: 650; }
 .doq-demo { display: grid; gap: 1rem; margin: 1.5rem 0; padding: 1.2rem; border: 1px solid var(--doq-border); border-radius: .85rem; background: var(--doq-surface); }
 .doq-demo-controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; color: var(--doq-muted); font-size: .875rem; }
 .doq-demo-controls label { display: inline-flex; align-items: center; gap: .5rem; }
