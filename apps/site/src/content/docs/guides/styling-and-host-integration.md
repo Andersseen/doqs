@@ -54,7 +54,7 @@ defineDoqConfig({
 
 ## Index page
 
-The index lists the pages under a heading per `group`, in the order of the sidebar. Groups with many generated pages can be shown as a single link with their page count:
+From Doqs 0.18, the index lists the pages under a heading per `group`, in the order of the sidebar. Groups with many generated pages can be shown as a single link with their page count:
 
 ```ts
 defineDoqConfig({
