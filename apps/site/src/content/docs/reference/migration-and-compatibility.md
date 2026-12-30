@@ -5,6 +5,16 @@ group: Reference
 order: 30
 ---
 
+## Upgrading to 0.18
+
+No configuration has to change. Check these if they apply to you:
+
+- The documentation index lists the pages under a heading per `group`. With one group it looks as before.
+- In the sidebar only groups are in capitals. If your CSS restyles `.doq-nav-group`, the text styles are now on its `summary`.
+- An archived version without Markdown stops the build and names the folder. Before, it published empty documentation.
+- To use images stored next to a page, add `doqContentImages()` to `vite.config.ts`: see [Images](/docs/guides/writing-markdown#images).
+- `doq doctor` reports frontmatter values that YAML changes, such as `title: 1.10`.
+
 ## Upgrading to 0.17
 
 - Analog 3 (3.2.1 or later) is supported next to Analog 2.9; nothing changes in the Doqs configuration. Move the application with Analog's own migration, which adds the `angular()` and `nitro()` plugins, and keep `doqDeterministicMarkdown()`: the heading race exists in Analog 3 too.
