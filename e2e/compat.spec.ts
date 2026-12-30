@@ -105,9 +105,12 @@ test.describe('E2E-132 Angular integration of the packed package', () => {
 
   test('search: keyboard shortcut, result navigation, fragment focus and Escape', async ({ page, browserName }) => {
     await page.goto('/concepts/models');
-    await page.keyboard.press(process.platform === 'darwin' && browserName !== 'chromium' ? 'Meta+k' : 'Control+k');
     const dialog = page.getByRole('dialog', { name: 'Search documentation' });
-    await expect(dialog).toBeVisible();
+    // The shortcut answers once the page has hydrated, which can be after the load event.
+    await expect(async () => {
+      await page.keyboard.press(process.platform === 'darwin' && browserName !== 'chromium' ? 'Meta+k' : 'Control+k');
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass();
     await dialog.getByRole('searchbox').fill('environment credentials out of browser bundles');
     const result = dialog.getByRole('link', { name: /Getting started/ }).first();
     await expect(result).toHaveAttribute('href', '/onboarding/first-application#create-a-workspace');
