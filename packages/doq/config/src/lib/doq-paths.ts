@@ -1,4 +1,4 @@
-import { listDoqMarkdown } from './doq-build-files';
+import { assertReadableFrontmatter, listDoqMarkdown } from './doq-build-files';
 import { doqPrerenderRoute } from './doq-document';
 import { DoqCatalog, DoqResolvedI18n, DoqI18nConfig, getDoqCatalogs, normalizeDoqI18n } from './doq-i18n';
 import { DoqResolvedVersioning, DoqVersioning, normalizeContentDirectory, normalizeDoqVersioning } from './doq-versions';
@@ -75,6 +75,7 @@ export function doqPrerenderRoutes(paths: DoqPaths): readonly (string | DoqPrere
   const reserved = normalized.versioning?.pathSegment;
   const catalogs = getDoqCatalogs(normalized);
   assertArchivesHaveContent(catalogs);
+  for (const { contentDirectory } of catalogs) assertReadableFrontmatter(contentDirectory);
   return catalogs.flatMap((catalog): (string | DoqPrerenderContentRoute)[] => [
     catalog.basePath,
     {

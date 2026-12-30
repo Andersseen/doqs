@@ -22,6 +22,8 @@ def test_contract_080_vite_helper_is_a_node_only_export_without_dependencies(pac
     assert "export function doqDeterministicMarkdown" in module
     assert not re.search(r"^\s*import\s", module, re.M), "the helper must have no imports"
     assert "doqDeterministicMarkdown" in package_files["bin/vite.d.mts"].decode()
+    images = package_files["bin/content-images.mjs"].decode()
+    assert all(name.startswith("node:") for name in re.findall(r"from '([^']+)'", images)), "the image plugin only uses Node built-ins"
     browser_entry = package_files["fesm2022/doqs-analog.mjs"].decode()
     assert "doqDeterministicMarkdown" not in browser_entry
     assert set(manifest["dependencies"]) == {"tslib"}

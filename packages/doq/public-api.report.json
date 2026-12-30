@@ -1437,6 +1437,15 @@
       }
     },
     "./vite": {
+      "DoqContentImagesPlugin": {
+        "kind": "interface",
+        "text": "DoqContentImagesPlugin",
+        "members": {
+          "configResolved": "configResolved(config: any): void;",
+          "name": "name: string;",
+          "transform": "transform(this: any, code: string, id: string, options?: { ssr?: boolean; }): Promise<{ code: string; map: null; } | null>;"
+        }
+      },
       "DoqDeterministicMarkdownOptions": {
         "kind": "interface",
         "text": "DoqDeterministicMarkdownOptions",
@@ -1461,6 +1470,10 @@
           "load": "load(this: unknown, id: string): unknown;",
           "name": "name: string;"
         }
+      },
+      "doqContentImages": {
+        "kind": "function",
+        "text": "export function doqContentImages(): DoqContentImagesPlugin;"
       },
       "doqDeterministicMarkdown": {
         "kind": "function",

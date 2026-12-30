@@ -27,6 +27,22 @@ test.describe('E2E-101 newly initialized consumers', () => {
     const docs = embedded ? `${app.url}/docs` : app.url;
     const entry = embedded ? app.url : `${app.url}/getting-started`;
 
+    test(`E2E-170 ${name}: an image next to its page, and links without .md`, async ({ page }) => {
+      await watchDomReplacement(page);
+      await page.goto(`${docs}/${encodeURI('guías/picture')}`);
+      const image = page.getByRole('img', { name: 'Mark' });
+      await expect(image).toHaveAttribute('src', /\/assets\/mark-[0-9a-f]{8}\.svg$/);
+      await expect
+        .poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0))
+        .toBe(true);
+      await expectHydrated(page, { documentation: true });
+      await page.locator('article').getByRole('link', { name: 'numbers' }).click();
+      await expect(page).toHaveURL(`${docs}/2027`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Numeric slug' })).toBeVisible();
+      // The image is not a page of its own.
+      await expect(page.locator('.doq-sidebar').getByRole('link', { name: 'mark' })).toHaveCount(0);
+    });
+
     test(`DX-016 ${name}: every first-party page hydrates on a direct load`, async ({ page }) => {
       await watchDomReplacement(page);
       const pagefind = requestsTo(page, /pagefind/i);

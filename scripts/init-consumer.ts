@@ -269,7 +269,8 @@ export default defineConfig({
       ${highlighterLine}
       ${hostPrerender}
     })${separatePlugins},
-    doqDeterministicMarkdown(),${sequentialImports.length ? '\n    doqSequentialBuilds(),' : ''}
+    doqDeterministicMarkdown(),
+    doqContentImages(),${sequentialImports.length ? '\n    doqSequentialBuilds(),' : ''}
   ],
 });
 `;
@@ -309,6 +310,13 @@ await write('src/content/docs/own-button.md', ownButton);
 await write('src/content/docs/guías/instalación.md', '---\ntitle: Instalación\n---\n\n[Guía](./año.md)\n');
 await write(`src/content/docs/guías/${'año'.normalize('NFD')}.md`, '---\ntitle: Año\n---\n\nHola.\n');
 await write('src/content/docs/quick.md', '---\ntitle: Guía rápida\nslug: guía-rápida\ngroup: guías\n---\n\nHola.\n');
+// An image next to its page, links without an extension, an order in quotes and a number as slug.
+await cp(resolve(repo, 'apps/site/public/favicon.svg'), resolve(outDir, 'src/content/docs/guías/mark.svg'));
+await write(
+  'src/content/docs/guías/picture.md',
+  '---\ntitle: Picture\norder: "1"\n---\n\n![Mark](./mark.svg)\n\n[Install](./instalación) and [numbers](../2027)\n',
+);
+await write('src/content/docs/numeric-slug.md', '---\ntitle: Numeric slug\nslug: 2027\n---\n\nHola.\n');
 await write(
   'src/app/own-button-demo.ts',
   `import { Component, signal } from '@angular/core';
@@ -329,6 +337,14 @@ await write('src/content/docs/broken.md', '---\ntitle: [a, b]\n---\n\nBroken.\n'
 const rejected = run('pnpm', ['build'], null);
 assert.notEqual(rejected.status, 0, 'a list as title must fail the build');
 assert.match(rejected.stdout + rejected.stderr, /Doq: "title" must be text in src\/content\/docs\/broken\.md/);
+await rm(resolve(outDir, 'src/content/docs/broken.md'));
+await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
+
+await write('src/content/docs/broken.md', '---\norder: 1\ntitle: @acme/ui: first steps\n---\n\nBroken.\n');
+const unreadable = run('pnpm', ['build'], null);
+assert.notEqual(unreadable.status, 0, 'invalid YAML must fail the build');
+assert.match(unreadable.stdout + unreadable.stderr, /src\/content\/docs\/broken\.md:3: .* needs quotes/);
+assert.equal(json(['doctor'], 1).findings.find((item: any) => item.id === 'content.yaml')?.status, 'FAIL');
 await rm(resolve(outDir, 'src/content/docs/broken.md'));
 await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
 

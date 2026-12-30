@@ -80,7 +80,6 @@ describe('UNIT-004 normalizeDoqDocument', () => {
   it.each([
     ['blank', '   '],
     ['empty', ''],
-    ['non-string', 7 as unknown as string],
   ])('rejects an explicit %s slug', (_label, slug) => {
     expect(() => normalizeDoqDocument(file(`${root}a.md`, { slug }), 'docs', '/docs')).toThrow(/invalid empty slug/);
   });
@@ -168,7 +167,6 @@ describe('UNIT-006 doqPrerenderRoute', () => {
   it.each([
     [{ name: 'x', attributes: { slug: '' } }],
     [{ name: 'x', attributes: { slug: '   ' } }],
-    [{ name: 'x', attributes: { slug: 3 } }],
   ])('rejects empty custom slug %j', (entry) => {
     expect(() => doqPrerenderRoute(entry)).toThrow(/invalid empty slug/);
   });
@@ -200,7 +198,7 @@ describe('UNIT-006 doqPrerenderRoute', () => {
         await writeFile(join(directory, relativePath, 'v1.2.md'), content);
         expect(() => doqPrerenderRoute(entry(relativePath, directory))).toThrow(`the name of ${[directory, relativePath, 'v1.2.md'].filter(Boolean).join('/')} cannot become a URL`);
         await writeFile(join(directory, relativePath, 'diagram.v2.svg'), '<svg/>');
-        if (relativePath) expect(doqPrerenderRoute(entry(relativePath, directory, '<svg/>'))).toBe('/docs/guides');
+        if (relativePath) expect(doqPrerenderRoute(entry(relativePath, directory, '<svg/>'))).toBe('');
       } finally {
         await rm(directory, { recursive: true });
       }

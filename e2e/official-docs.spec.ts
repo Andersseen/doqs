@@ -61,9 +61,10 @@ test.describe('E2E-100 the official site documents Doqs with Doqs', () => {
     // A deep link with a fragment lands on the heading, below the sticky site header.
     await page.goto(`${docs}/operations/deterministic-vite-plugin#the-problem`);
     await expect(page.locator('#the-problem')).toBeInViewport();
-    expect(
-      await page.locator('#the-problem').evaluate((node) => Math.round(node.getBoundingClientRect().top)),
-    ).toBeGreaterThan(60);
+    // The browser jumps to the fragment first and Doqs corrects it once the page has hydrated.
+    await expect
+      .poll(() => page.locator('#the-problem').evaluate((node) => Math.round(node.getBoundingClientRect().top)))
+      .toBeGreaterThan(60);
   });
 
   test('DX-006/DX-007: Pagefind finds a phrase only the documentation body contains and opens the canonical page', async ({
