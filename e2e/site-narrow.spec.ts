@@ -165,7 +165,7 @@ test.describe('E2E-253 social metadata follows the document', () => {
     };
     await page.goto(apps.site.url);
     await page.waitForLoadState('networkidle');
-    await matches(/^Doqs —/, '/');
+    await matches(/^Doqs ·/, '/');
     await page.getByRole('main').getByRole('link', { name: 'Get started' }).first().click();
     await matches(/^Getting started/, '/docs/getting-started');
     await page.locator('.doq-pagination a.next').click();
@@ -175,6 +175,6 @@ test.describe('E2E-253 social metadata follows the document', () => {
     await page.goForward();
     await matches(/^Installation/, '/docs/installation');
     await page.getByRole('link', { name: 'Doqs, home' }).click();
-    await matches(/^Doqs —/, '/');
+    await matches(/^Doqs ·/, '/');
   });
 });

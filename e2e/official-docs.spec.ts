@@ -15,13 +15,15 @@ test.describe('E2E-100 the official site documents Doqs with Doqs', () => {
     await page.goto(apps.site.url);
     // Firefox warns when the test's own evaluation forces layout before the document has settled.
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveTitle(/^Doqs — Documentation that lives/);
+    await expect(page).toHaveTitle(/^Doqs · Documentation that lives/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Your documentation, inside your Angular app.' }),
     ).toBeVisible();
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Docs', exact: true }).click();
     await expect(page).toHaveURL(`${docs}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Doqs documentation' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Documentation for Angular and Analog apps' }),
+    ).toBeVisible();
     await expect(page.locator('main a.doq-index-card[href="/docs/getting-started"]')).toBeVisible();
     await page
       .getByRole('navigation', { name: 'Where to start' })
@@ -120,7 +122,7 @@ test.describe('E2E-100 the official site documents Doqs with Doqs', () => {
     expect(await bgOf(page, '.doq-root'), 'the documentation follows the host theme').not.toBe(lightBackground);
     await page.getByRole('link', { name: 'Doqs, home' }).click();
     await expect(page).toHaveURL(`${apps.site.url}/`);
-    await expect(page).toHaveTitle(/^Doqs — Documentation that lives/);
+    await expect(page).toHaveTitle(/^Doqs · Documentation that lives/);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', landingDescription ?? '');
     await expect(page.locator('html')).toHaveClass(wasDark ? /^((?!dark).)*$/ : /dark/);
     await expect(page.locator('.doq-root')).toHaveCount(0);

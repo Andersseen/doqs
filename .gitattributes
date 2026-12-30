@@ -5,3 +5,5 @@
 *.tgz binary
 pnpm-lock.yaml -diff linguist-generated
 .agentyx.lock.json -diff linguist-generated
+*.ttf binary
+*.woff2 binary

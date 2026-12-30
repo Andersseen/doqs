@@ -44,6 +44,15 @@ export function headFacts(html: string): HeadFacts {
   };
 }
 
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The `<loc>` values of a sitemap, or undefined when the body is not the plain urlset the build writes. */
 export function sitemapLocations(xml: string): string[] | undefined {
   const body =
@@ -97,6 +106,11 @@ export function pageProblems(route: string, html: string, preview: boolean, orig
       if (image !== undefined && !image.startsWith(`${origin}/`))
         problems.push(`${route}: ${key} is not on ${origin}: ${image}`);
     }
+    const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+      (match) => match[1]!,
+    );
+    if (data.length !== 1 || !data[0]!.includes(JSON.stringify(url)) || !isJson(data[0]!))
+      problems.push(`${route}: expected one block of structured data about ${url}, found ${data.length}`);
   }
   return problems;
 }
@@ -143,7 +157,18 @@ export async function checkSite(site: SiteExpectations): Promise<{ problems: str
     }
   }
 
+  const llms = await get('/llms.txt');
+  if (site.preview) {
+    if (llms.status !== 404) problems.push(`/llms.txt: a preview must not publish it (status ${llms.status})`);
+  } else {
+    if (llms.status !== 200 || !llms.type.startsWith('text/plain'))
+      problems.push(`/llms.txt: ${llms.status} ${llms.type}`);
+    for (const route of routes.filter((route) => route.startsWith('/docs/')))
+      if (!llms.body.includes(`(${absolute(site.origin!, route)})`)) problems.push(`/llms.txt: ${route} is missing`);
+  }
+
   const titles = new Map<string, string>();
+  const images = new Set<string>();
   for (const route of routes) {
     const page = await get(route);
     if (page.status !== 200 || !page.type.startsWith('text/html')) {
@@ -152,12 +177,23 @@ export async function checkSite(site: SiteExpectations): Promise<{ problems: str
     }
     if (!/<h1\b/.test(page.body)) problems.push(`${route}: no <h1> in the served HTML`);
     problems.push(...pageProblems(route, page.body, site.preview, site.origin));
-    const title = headFacts(page.body).titles[0];
+    const { titles: found, meta } = headFacts(page.body);
+    const image = meta.get('og:image')?.[0];
+    if (image && site.origin && image.startsWith(`${site.origin}/`)) {
+      if (images.has(image)) problems.push(`${route}: shares its social image with another page: ${image}`);
+      images.add(image);
+    }
+    const title = found[0];
     if (title) {
       const other = titles.get(title);
       if (other) problems.push(`${route}: same title as ${other} ("${title}")`);
       titles.set(title, route);
     }
+  }
+  for (const image of images) {
+    const { status, type } = await get(new URL(image).pathname);
+    if (status !== 200 || type !== 'image/png')
+      problems.push(`${image}: expected 200 image/png, got ${status} ${type}`);
   }
   const guide = await get('/docs/getting-started');
   if (!headFacts(guide.body).titles[0]?.startsWith('Getting started'))

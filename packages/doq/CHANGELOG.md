@@ -12,10 +12,12 @@
 - **`order: "1"` counts as 1**, and `slug: 2026` is accepted. A slug that is a date or a list is no longer called empty.
 - **Only Markdown files create pages.** An image in the content folder produced an empty page such as `/docs/diagram`.
 - **Relative links work without `.md`.** `[Setup](./setup)` did nothing; it now opens the page, and a page that does not exist is reported like any broken link.
+- **The mobile menu scrolls.** The drawer grew as tall as its content instead of the screen, so the links below the fold could not be reached in documentation with many pages.
 
 ### Changed
 
 - **The documentation index lists the pages under a heading per `group`**, in the order of the sidebar, instead of one flat list. Documentation with a single group looks as before. The title of a card stays at the top whatever the length of its neighbours. Slots and `presentation` work the same. The group name is no longer repeated in each card when there are several groups.
+- **Page names in the sidebar keep their own capitals** and are 14 px instead of 10.9 px; only groups are in capitals. Names such as `buildContent` were hard to read. A host that restyled `.doq-nav-group` finds the text styles on its `summary` now.
 
 ### Added
 

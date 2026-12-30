@@ -73,7 +73,9 @@ test.describe('E2E-030 official website: landing', () => {
     await page.waitForLoadState('networkidle');
     await page.getByRole('link', { name: 'Read the docs' }).click();
     await expect(page).toHaveURL(`${apps.site.url}/docs`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Doqs documentation' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Documentation for Angular and Analog apps' }),
+    ).toBeVisible();
   });
 
   test('the terminal puts its commands, and only them, on the clipboard', async ({ page }) => {
@@ -167,7 +169,9 @@ test.describe('E2E-031 official website: navigation', () => {
     expect(await current()).toEqual(['Examples']);
     await mainNav(page).getByRole('link', { name: 'Docs', exact: true }).click();
     await expect(page).toHaveURL(`${apps.site.url}/docs`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Doqs documentation' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Documentation for Angular and Analog apps' }),
+    ).toBeVisible();
     expect(await current()).toEqual(['Docs']);
     await page.goBack();
     await expect(page).toHaveURL(`${apps.site.url}/examples`);
@@ -291,9 +295,9 @@ test.describe('E2E-032 official website: examples', () => {
   test('SITE-026: every site page has its own title, description and social text', async ({ request }) => {
     const home = await (await request.get(apps.site.url)).text();
     const examples = await (await request.get(`${apps.site.url}/examples`)).text();
-    expect(home).toMatch(/<title>Doqs — Documentation that lives in your Angular app<\/title>/);
-    expect(examples).toMatch(/<title>Examples — Doqs<\/title>/);
-    expect(examples).toContain('property="og:title" content="Examples — Doqs"');
+    expect(home).toMatch(/<title>Doqs · Documentation that lives in your Angular app<\/title>/);
+    expect(examples).toMatch(/<title>Examples · Doqs<\/title>/);
+    expect(examples).toContain('property="og:title" content="Examples · Doqs"');
     expect(examples).toMatch(/<meta name="description" content="Live Doqs examples/);
     expect(examples.match(/<link rel="canonical"/g)?.length ?? 0).toBeLessThanOrEqual(1);
   });

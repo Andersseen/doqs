@@ -79,6 +79,20 @@ test.describe('E2E-003 mobile navigation', () => {
       await expect(trigger).toBeFocused();
     });
 
+    test(`${c.name}: the drawer is as tall as the screen and its last link can be reached`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 360 });
+      await page.goto(c.url);
+      await page.getByRole('button', { name: /menu$/i }).click();
+      const drawer = page.locator('nav.doq-sidebar');
+      await drawer.locator('details').evaluateAll((groups) => {
+        for (const group of groups) (group as HTMLDetailsElement).open = true;
+      });
+      expect(await drawer.evaluate((node) => node.getBoundingClientRect().height)).toBe(360);
+      const last = drawer.getByRole('link').last();
+      await last.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
+      await expect(last).toBeInViewport({ ratio: 0.95 });
+    });
+
     test(`${c.name}: Escape closes the drawer and restores focus`, async ({ page }) => {
       await page.goto(c.url);
       const trigger = page.getByRole('button', { name: /menu$/i });

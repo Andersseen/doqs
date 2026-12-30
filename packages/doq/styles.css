@@ -68,12 +68,13 @@
 .doq-overview { display: block; padding: .7rem .8rem; border-radius: .55rem; font-weight: 700; }
 .doq-nav-tree { list-style: none; margin: 0; padding: 0; }
 .doq-nav-tree .doq-nav-tree { margin-inline-start: .65rem; padding-inline-start: .25rem; border-inline-start: 1px solid var(--doq-border); }
-.doq-nav-group { margin: 1.1rem 0 .35rem; color: var(--doq-muted); font-size: .68rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-.doq-nav-group summary { padding: .45rem .8rem; border-radius: .45rem; cursor: pointer; }
+.doq-nav-group { margin: 1.1rem 0 .35rem; }
+/* Capitals mark a group; page names keep their own, so "buildContent" stays readable. */
+.doq-nav-group summary { padding: .45rem .8rem; border-radius: .45rem; color: var(--doq-muted); cursor: pointer; font-size: .7rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .doq-nav-group summary:hover { color: var(--doq-foreground); background: var(--doq-surface); }
 .doq-nav-group summary:focus-visible { outline: 3px solid var(--doq-focus); outline-offset: 2px; }
 .doq-nav-group .doq-nav-link { margin-inline-start: .55rem; }
-.doq-nav-link { display: block; padding: .55rem .8rem; color: var(--doq-muted)!important; border-radius: .5rem; transition: background-color .15s ease,color .15s ease; }
+.doq-nav-link { display: block; padding: .4rem .8rem; font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; color: var(--doq-muted)!important; border-radius: .5rem; transition: background-color .15s ease,color .15s ease; }
 .doq-nav-link:hover,.doq-overview:hover { background: var(--doq-surface); color: var(--doq-foreground)!important; }
 .doq-nav-link.is-active { background: color-mix(in srgb,var(--doq-primary) 11%,transparent); color: var(--doq-primary-text)!important; font-weight: 650; }
 .doq-article { position: relative; min-width: 0; width: 100%; margin: 0; }
@@ -258,7 +259,7 @@
   .doq-root > .doq-toc { flex-grow: 2; min-width: min-content; }
   .doq-mobile-trigger { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0; padding: .55rem .85rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-size: .875rem; font-weight: 650; cursor: pointer; }
   .doq-mobile-close { display: inline-flex; min-height: 2.75rem; align-items: center; margin: 0 0 .75rem; padding: .55rem .75rem; border: 1px solid var(--doq-border); border-radius: .55rem; background: var(--doq-surface); color: var(--doq-foreground); font: inherit; font-weight: 650; cursor: pointer; }
-  .doq-sidebar,.doq-root[data-sidebar="right"] .doq-sidebar { position: fixed; z-index: 100; top: 0; bottom: 0; left: 0; width: min(20rem, calc(100vw - 2.5rem)); max-height: none; display: none; overflow: auto; margin: 0; padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.5rem; border: 0; background: var(--doq-background); box-shadow: 0 0 2rem rgb(0 0 0 / .2); white-space: normal; }
+  .doq-sidebar,.doq-root[data-sidebar="right"] .doq-sidebar { position: fixed; z-index: 100; top: 0; bottom: 0; left: 0; align-self: stretch; width: min(20rem, calc(100vw - 2.5rem)); max-height: none; display: none; overflow: auto; margin: 0; padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.5rem; border: 0; background: var(--doq-background); box-shadow: 0 0 2rem rgb(0 0 0 / .2); white-space: normal; }
   .doq-root[data-sidebar="right"] .doq-sidebar { left: auto; right: 0; }
   .doq-sidebar.is-open,.doq-root[data-sidebar="right"] .doq-sidebar.is-open { display: block; }
   .doq-overview,.doq-nav-link { padding: .65rem .75rem; }
