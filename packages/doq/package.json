@@ -30,13 +30,12 @@
   "files": ["fesm2022", "types", "bin", "styles.css", "README.md", "CHANGELOG.md", "LICENSE"],
   "exports": {
     ".": { "types": "./dist/types/doqs-analog.d.ts", "default": "./dist/fesm2022/doqs-analog.mjs" },
+    "./config": { "types": "./dist/types/doqs-analog-config.d.ts", "default": "./dist/fesm2022/doqs-analog-config.mjs" },
     "./search-index": { "types": "./bin/search-index.d.mts", "default": "./bin/search-index.mjs" },
     "./vite": { "types": "./bin/vite.d.mts", "default": "./bin/vite.mjs" },
     "./api-reference": { "types": "./bin/api-reference.d.mts", "default": "./bin/api-reference.mjs" },
     "./content": { "types": "./bin/content.d.mts", "default": "./bin/content.mjs" },
-    "./styles.css": "./styles.css",
-    "./package.json": "./package.json",
-    "./config": { "types": "./dist/types/doqs-analog-config.d.ts", "default": "./dist/fesm2022/doqs-analog-config.mjs" }
+    "./styles.css": "./styles.css"
   },
   "scripts": {
     "build": "ng-packagr -p ng-package.json",

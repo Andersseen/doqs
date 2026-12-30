@@ -773,310 +773,6 @@
         "text": "declare function splitDoqInlineDemos(html: string): DoqContentSegment[];"
       }
     },
-    "./search-index": {
-      "IndexDoqSearchOptions": {
-        "kind": "interface",
-        "text": "IndexDoqSearchOptions",
-        "members": {
-          "cwd": "cwd?: string;",
-          "migrateLegacy": "migrateLegacy?: boolean;",
-          "outputDir": "outputDir?: string;",
-          "siteDir": "siteDir: string;"
-        }
-      },
-      "IndexDoqSearchResult": {
-        "kind": "interface",
-        "text": "IndexDoqSearchResult",
-        "members": {
-          "outputPath": "outputPath: string;",
-          "pageCount": "pageCount: number;"
-        }
-      },
-      "indexDoqSearch": {
-        "kind": "function",
-        "text": "export function indexDoqSearch(options: IndexDoqSearchOptions): Promise<IndexDoqSearchResult>;"
-      }
-    },
-    "./vite": {
-      "DoqDeterministicMarkdownOptions": {
-        "kind": "interface",
-        "text": "DoqDeterministicMarkdownOptions",
-        "members": {
-          "contentPlugin": "contentPlugin?: string;"
-        }
-      },
-      "DoqSequentialBuildsPlugin": {
-        "kind": "interface",
-        "text": "DoqSequentialBuildsPlugin",
-        "members": {
-          "buildApp": "buildApp(builder: { build(environment: any): Promise<any>; }): Promise<void>;",
-          "name": "name: string;"
-        }
-      },
-      "DoqVitePlugin": {
-        "kind": "interface",
-        "text": "DoqVitePlugin",
-        "members": {
-          "configResolved": "configResolved(config: { plugins: readonly { name: string; }[]; }): void;",
-          "enforce": "enforce: 'pre';",
-          "load": "load(this: unknown, id: string): unknown;",
-          "name": "name: string;"
-        }
-      },
-      "doqDeterministicMarkdown": {
-        "kind": "function",
-        "text": "export function doqDeterministicMarkdown(options?: DoqDeterministicMarkdownOptions): DoqVitePlugin;"
-      },
-      "doqSequentialBuilds": {
-        "kind": "function",
-        "text": "export function doqSequentialBuilds(): DoqSequentialBuildsPlugin;"
-      }
-    },
-    "./api-reference": {
-      "ApiReferenceCategory": {
-        "kind": "type",
-        "text": "export type ApiReferenceCategory = 'component' | 'directive' | 'pipe' | 'service' | 'function' | 'class' | 'interface' | 'type' | 'enum' | 'constant';"
-      },
-      "ApiReferenceDiagnostic": {
-        "kind": "interface",
-        "text": "ApiReferenceDiagnostic",
-        "members": {
-          "message": "message: string;",
-          "severity": "severity: 'warning' | 'info';",
-          "symbol": "symbol: string;"
-        }
-      },
-      "ApiReferenceOptions": {
-        "kind": "interface",
-        "text": "ApiReferenceOptions",
-        "members": {
-          "basePath": "basePath?: string;",
-          "contentDir": "contentDir?: string;",
-          "cwd": "cwd?: string;",
-          "entry": "entry: string;",
-          "exclude": "exclude?: ApiReferenceCategory[] | string;",
-          "group": "group?: string;",
-          "include": "include?: ApiReferenceCategory[] | string;",
-          "orderStart": "orderStart?: number;",
-          "out": "out?: string;",
-          "project": "project?: string;",
-          "sourceUrl": "sourceUrl?: string;",
-          "strict": "strict?: boolean;",
-          "title": "title?: string;"
-        }
-      },
-      "ApiReferenceSummary": {
-        "kind": "interface",
-        "text": "ApiReferenceSummary",
-        "members": {
-          "conflicts": "conflicts: string[];",
-          "diagnostics": "diagnostics: ApiReferenceDiagnostic[];",
-          "fileCount": "fileCount: number;",
-          "outDir": "outDir: string;",
-          "problems": "problems: ApiReferenceDiagnostic[];",
-          "routePrefix": "routePrefix: string;",
-          "symbolCount": "symbolCount: number;",
-          "typescriptVersion": "typescriptVersion: string;"
-        }
-      },
-      "BuildApiReferenceResult": {
-        "kind": "interface",
-        "text": "BuildApiReferenceResult",
-        "members": {
-          "diagnostics": "diagnostics: ApiReferenceDiagnostic[];",
-          "files": "files: Map<string, string>;",
-          "outDir": "outDir: string;",
-          "problems": "problems: ApiReferenceDiagnostic[];",
-          "routePrefix": "routePrefix: string;",
-          "typescriptVersion": "typescriptVersion: string;"
-        }
-      },
-      "CheckApiReferenceResult": {
-        "kind": "interface",
-        "text": "CheckApiReferenceResult extends ApiReferenceSummary",
-        "members": {
-          "added": "added: string[];",
-          "modified": "modified: string[];",
-          "removed": "removed: string[];",
-          "upToDate": "upToDate: boolean;"
-        }
-      },
-      "DoqApiError": {
-        "kind": "class",
-        "text": "DoqApiError extends Error",
-        "members": {
-          "exitCode": "exitCode: number;"
-        }
-      },
-      "GenerateApiReferenceResult": {
-        "kind": "interface",
-        "text": "GenerateApiReferenceResult extends ApiReferenceSummary",
-        "members": {
-          "removed": "removed: string[];",
-          "written": "written: string[];"
-        }
-      },
-      "buildApiReference": {
-        "kind": "function",
-        "text": "export function buildApiReference(options: ApiReferenceOptions): Promise<BuildApiReferenceResult>;"
-      },
-      "checkApiReference": {
-        "kind": "function",
-        "text": "export function checkApiReference(options: ApiReferenceOptions): Promise<CheckApiReferenceResult>;"
-      },
-      "generateApiReference": {
-        "kind": "function",
-        "text": "export function generateApiReference(options: ApiReferenceOptions): Promise<GenerateApiReferenceResult>;"
-      }
-    },
-    "./content": {
-      "BuildContentResult": {
-        "kind": "interface",
-        "text": "BuildContentResult",
-        "members": {
-          "cwd": "cwd: string;",
-          "dependencies": "dependencies: string[];",
-          "diagnostics": "diagnostics: DoqContentDiagnostic[];",
-          "results": "results: { name: string; outDir: string; authoringRoot: string; files: Map<string, string>; }[];"
-        }
-      },
-      "CONFIG_FILE": {
-        "kind": "const",
-        "text": "export const CONFIG_FILE: 'doq.content.json';"
-      },
-      "CheckContentResult": {
-        "kind": "interface",
-        "text": "CheckContentResult",
-        "members": {
-          "conflicts": "conflicts: string[];",
-          "dependencies": "dependencies: string[];",
-          "targets": "targets: CheckContentTargetResult[];",
-          "upToDate": "upToDate: boolean;"
-        }
-      },
-      "CheckContentTargetResult": {
-        "kind": "interface",
-        "text": "CheckContentTargetResult",
-        "members": {
-          "added": "added: string[];",
-          "conflicts": "conflicts: string[];",
-          "modified": "modified: string[];",
-          "name": "name: string;",
-          "outDir": "outDir: string;",
-          "pageCount": "pageCount: number;",
-          "removed": "removed: string[];",
-          "upToDate": "upToDate: boolean;"
-        }
-      },
-      "DoqContentDiagnostic": {
-        "kind": "interface",
-        "text": "DoqContentDiagnostic",
-        "members": {
-          "directive": "directive: string;",
-          "file": "file: string;",
-          "hint": "hint?: string;",
-          "kind": "kind: DoqContentErrorKind;",
-          "line": "line: number;",
-          "message": "message: string;",
-          "reference": "reference: string;"
-        }
-      },
-      "DoqContentError": {
-        "kind": "class",
-        "text": "DoqContentError extends Error",
-        "members": {
-          "diagnostics": "diagnostics?: DoqContentDiagnostic[];",
-          "exitCode": "exitCode: number;",
-          "kind": "kind: DoqContentErrorKind;"
-        }
-      },
-      "DoqContentErrorKind": {
-        "kind": "type",
-        "text": "export type DoqContentErrorKind = 'config' | 'invalid-authoring' | 'missing-source' | 'unsafe-path' | 'unknown-symbol' | 'ambiguous-symbol' | 'stale' | 'conflict';"
-      },
-      "DoqContentOptions": {
-        "kind": "interface",
-        "text": "DoqContentOptions",
-        "members": {
-          "config": "config?: string;",
-          "cwd": "cwd?: string;",
-          "targets": "targets?: DoqContentTarget[];"
-        }
-      },
-      "DoqContentTarget": {
-        "kind": "interface",
-        "text": "DoqContentTarget",
-        "members": {
-          "api": "api?: string[];",
-          "authoring": "authoring: string;",
-          "name": "name?: string;",
-          "out": "out: string;",
-          "revision": "revision?: string;",
-          "sourceLines": "sourceLines?: string;",
-          "sourcePathPrefix": "sourcePathPrefix?: string;",
-          "sourceRoots": "sourceRoots?: string[];",
-          "sourceUrl": "sourceUrl?: string;"
-        }
-      },
-      "DoqContentTargetResult": {
-        "kind": "interface",
-        "text": "DoqContentTargetResult",
-        "members": {
-          "name": "name: string;",
-          "outDir": "outDir: string;",
-          "pageCount": "pageCount: number;",
-          "removed": "removed: string[];",
-          "written": "written: string[];"
-        }
-      },
-      "DoqContentVitePlugin": {
-        "kind": "interface",
-        "text": "DoqContentVitePlugin",
-        "members": {
-          "buildStart": "buildStart(this: unknown): Promise<void>;",
-          "configureServer": "configureServer(server: { watcher: { on(event: string, listener: (file: string) => void): unknown; }; config: { logger: { error(message: string): void; }; }; }): void;",
-          "enforce": "enforce: 'pre';",
-          "name": "name: string;"
-        }
-      },
-      "EXIT_CODES": {
-        "kind": "const",
-        "text": "export const EXIT_CODES: Readonly<{ stale: 1; config: 2; conflict: 3; authoring: 4; }>;"
-      },
-      "GenerateContentResult": {
-        "kind": "interface",
-        "text": "GenerateContentResult",
-        "members": {
-          "authoringRoots": "authoringRoots: string[];",
-          "dependencies": "dependencies: string[];",
-          "targets": "targets: DoqContentTargetResult[];"
-        }
-      },
-      "buildContent": {
-        "kind": "function",
-        "text": "export function buildContent(options?: DoqContentOptions): Promise<BuildContentResult>;"
-      },
-      "checkContent": {
-        "kind": "function",
-        "text": "export function checkContent(options?: DoqContentOptions): Promise<CheckContentResult>;"
-      },
-      "doqContent": {
-        "kind": "function",
-        "text": "export function doqContent(options?: DoqContentOptions): DoqContentVitePlugin;"
-      },
-      "formatDiagnostic": {
-        "kind": "function",
-        "text": "export function formatDiagnostic(diagnostic: DoqContentDiagnostic): string;"
-      },
-      "generateContent": {
-        "kind": "function",
-        "text": "export function generateContent(options?: DoqContentOptions): Promise<GenerateContentResult>;"
-      },
-      "loadContentConfig": {
-        "kind": "function",
-        "text": "export function loadContentConfig(options?: DoqContentOptions): Promise<{ cwd: string; targets: Required<DoqContentTarget>[]; }>;"
-      }
-    },
     "./config": {
       "DEFAULT_DOQ_SEARCH_BUNDLE_PATH": {
         "kind": "const",
@@ -1675,6 +1371,310 @@
       "validateDoqPlaygrounds": {
         "kind": "function",
         "text": "declare function validateDoqPlaygrounds(registry: DoqPlaygroundRegistry | undefined): string[];"
+      }
+    },
+    "./search-index": {
+      "IndexDoqSearchOptions": {
+        "kind": "interface",
+        "text": "IndexDoqSearchOptions",
+        "members": {
+          "cwd": "cwd?: string;",
+          "migrateLegacy": "migrateLegacy?: boolean;",
+          "outputDir": "outputDir?: string;",
+          "siteDir": "siteDir: string;"
+        }
+      },
+      "IndexDoqSearchResult": {
+        "kind": "interface",
+        "text": "IndexDoqSearchResult",
+        "members": {
+          "outputPath": "outputPath: string;",
+          "pageCount": "pageCount: number;"
+        }
+      },
+      "indexDoqSearch": {
+        "kind": "function",
+        "text": "export function indexDoqSearch(options: IndexDoqSearchOptions): Promise<IndexDoqSearchResult>;"
+      }
+    },
+    "./vite": {
+      "DoqDeterministicMarkdownOptions": {
+        "kind": "interface",
+        "text": "DoqDeterministicMarkdownOptions",
+        "members": {
+          "contentPlugin": "contentPlugin?: string;"
+        }
+      },
+      "DoqSequentialBuildsPlugin": {
+        "kind": "interface",
+        "text": "DoqSequentialBuildsPlugin",
+        "members": {
+          "buildApp": "buildApp(builder: { build(environment: any): Promise<any>; }): Promise<void>;",
+          "name": "name: string;"
+        }
+      },
+      "DoqVitePlugin": {
+        "kind": "interface",
+        "text": "DoqVitePlugin",
+        "members": {
+          "configResolved": "configResolved(config: { plugins: readonly { name: string; }[]; }): void;",
+          "enforce": "enforce: 'pre';",
+          "load": "load(this: unknown, id: string): unknown;",
+          "name": "name: string;"
+        }
+      },
+      "doqDeterministicMarkdown": {
+        "kind": "function",
+        "text": "export function doqDeterministicMarkdown(options?: DoqDeterministicMarkdownOptions): DoqVitePlugin;"
+      },
+      "doqSequentialBuilds": {
+        "kind": "function",
+        "text": "export function doqSequentialBuilds(): DoqSequentialBuildsPlugin;"
+      }
+    },
+    "./api-reference": {
+      "ApiReferenceCategory": {
+        "kind": "type",
+        "text": "export type ApiReferenceCategory = 'component' | 'directive' | 'pipe' | 'service' | 'function' | 'class' | 'interface' | 'type' | 'enum' | 'constant';"
+      },
+      "ApiReferenceDiagnostic": {
+        "kind": "interface",
+        "text": "ApiReferenceDiagnostic",
+        "members": {
+          "message": "message: string;",
+          "severity": "severity: 'warning' | 'info';",
+          "symbol": "symbol: string;"
+        }
+      },
+      "ApiReferenceOptions": {
+        "kind": "interface",
+        "text": "ApiReferenceOptions",
+        "members": {
+          "basePath": "basePath?: string;",
+          "contentDir": "contentDir?: string;",
+          "cwd": "cwd?: string;",
+          "entry": "entry: string;",
+          "exclude": "exclude?: ApiReferenceCategory[] | string;",
+          "group": "group?: string;",
+          "include": "include?: ApiReferenceCategory[] | string;",
+          "orderStart": "orderStart?: number;",
+          "out": "out?: string;",
+          "project": "project?: string;",
+          "sourceUrl": "sourceUrl?: string;",
+          "strict": "strict?: boolean;",
+          "title": "title?: string;"
+        }
+      },
+      "ApiReferenceSummary": {
+        "kind": "interface",
+        "text": "ApiReferenceSummary",
+        "members": {
+          "conflicts": "conflicts: string[];",
+          "diagnostics": "diagnostics: ApiReferenceDiagnostic[];",
+          "fileCount": "fileCount: number;",
+          "outDir": "outDir: string;",
+          "problems": "problems: ApiReferenceDiagnostic[];",
+          "routePrefix": "routePrefix: string;",
+          "symbolCount": "symbolCount: number;",
+          "typescriptVersion": "typescriptVersion: string;"
+        }
+      },
+      "BuildApiReferenceResult": {
+        "kind": "interface",
+        "text": "BuildApiReferenceResult",
+        "members": {
+          "diagnostics": "diagnostics: ApiReferenceDiagnostic[];",
+          "files": "files: Map<string, string>;",
+          "outDir": "outDir: string;",
+          "problems": "problems: ApiReferenceDiagnostic[];",
+          "routePrefix": "routePrefix: string;",
+          "typescriptVersion": "typescriptVersion: string;"
+        }
+      },
+      "CheckApiReferenceResult": {
+        "kind": "interface",
+        "text": "CheckApiReferenceResult extends ApiReferenceSummary",
+        "members": {
+          "added": "added: string[];",
+          "modified": "modified: string[];",
+          "removed": "removed: string[];",
+          "upToDate": "upToDate: boolean;"
+        }
+      },
+      "DoqApiError": {
+        "kind": "class",
+        "text": "DoqApiError extends Error",
+        "members": {
+          "exitCode": "exitCode: number;"
+        }
+      },
+      "GenerateApiReferenceResult": {
+        "kind": "interface",
+        "text": "GenerateApiReferenceResult extends ApiReferenceSummary",
+        "members": {
+          "removed": "removed: string[];",
+          "written": "written: string[];"
+        }
+      },
+      "buildApiReference": {
+        "kind": "function",
+        "text": "export function buildApiReference(options: ApiReferenceOptions): Promise<BuildApiReferenceResult>;"
+      },
+      "checkApiReference": {
+        "kind": "function",
+        "text": "export function checkApiReference(options: ApiReferenceOptions): Promise<CheckApiReferenceResult>;"
+      },
+      "generateApiReference": {
+        "kind": "function",
+        "text": "export function generateApiReference(options: ApiReferenceOptions): Promise<GenerateApiReferenceResult>;"
+      }
+    },
+    "./content": {
+      "BuildContentResult": {
+        "kind": "interface",
+        "text": "BuildContentResult",
+        "members": {
+          "cwd": "cwd: string;",
+          "dependencies": "dependencies: string[];",
+          "diagnostics": "diagnostics: DoqContentDiagnostic[];",
+          "results": "results: { name: string; outDir: string; authoringRoot: string; files: Map<string, string>; }[];"
+        }
+      },
+      "CONFIG_FILE": {
+        "kind": "const",
+        "text": "export const CONFIG_FILE: 'doq.content.json';"
+      },
+      "CheckContentResult": {
+        "kind": "interface",
+        "text": "CheckContentResult",
+        "members": {
+          "conflicts": "conflicts: string[];",
+          "dependencies": "dependencies: string[];",
+          "targets": "targets: CheckContentTargetResult[];",
+          "upToDate": "upToDate: boolean;"
+        }
+      },
+      "CheckContentTargetResult": {
+        "kind": "interface",
+        "text": "CheckContentTargetResult",
+        "members": {
+          "added": "added: string[];",
+          "conflicts": "conflicts: string[];",
+          "modified": "modified: string[];",
+          "name": "name: string;",
+          "outDir": "outDir: string;",
+          "pageCount": "pageCount: number;",
+          "removed": "removed: string[];",
+          "upToDate": "upToDate: boolean;"
+        }
+      },
+      "DoqContentDiagnostic": {
+        "kind": "interface",
+        "text": "DoqContentDiagnostic",
+        "members": {
+          "directive": "directive: string;",
+          "file": "file: string;",
+          "hint": "hint?: string;",
+          "kind": "kind: DoqContentErrorKind;",
+          "line": "line: number;",
+          "message": "message: string;",
+          "reference": "reference: string;"
+        }
+      },
+      "DoqContentError": {
+        "kind": "class",
+        "text": "DoqContentError extends Error",
+        "members": {
+          "diagnostics": "diagnostics?: DoqContentDiagnostic[];",
+          "exitCode": "exitCode: number;",
+          "kind": "kind: DoqContentErrorKind;"
+        }
+      },
+      "DoqContentErrorKind": {
+        "kind": "type",
+        "text": "export type DoqContentErrorKind = 'config' | 'invalid-authoring' | 'missing-source' | 'unsafe-path' | 'unknown-symbol' | 'ambiguous-symbol' | 'stale' | 'conflict';"
+      },
+      "DoqContentOptions": {
+        "kind": "interface",
+        "text": "DoqContentOptions",
+        "members": {
+          "config": "config?: string;",
+          "cwd": "cwd?: string;",
+          "targets": "targets?: DoqContentTarget[];"
+        }
+      },
+      "DoqContentTarget": {
+        "kind": "interface",
+        "text": "DoqContentTarget",
+        "members": {
+          "api": "api?: string[];",
+          "authoring": "authoring: string;",
+          "name": "name?: string;",
+          "out": "out: string;",
+          "revision": "revision?: string;",
+          "sourceLines": "sourceLines?: string;",
+          "sourcePathPrefix": "sourcePathPrefix?: string;",
+          "sourceRoots": "sourceRoots?: string[];",
+          "sourceUrl": "sourceUrl?: string;"
+        }
+      },
+      "DoqContentTargetResult": {
+        "kind": "interface",
+        "text": "DoqContentTargetResult",
+        "members": {
+          "name": "name: string;",
+          "outDir": "outDir: string;",
+          "pageCount": "pageCount: number;",
+          "removed": "removed: string[];",
+          "written": "written: string[];"
+        }
+      },
+      "DoqContentVitePlugin": {
+        "kind": "interface",
+        "text": "DoqContentVitePlugin",
+        "members": {
+          "buildStart": "buildStart(this: unknown): Promise<void>;",
+          "configureServer": "configureServer(server: { watcher: { on(event: string, listener: (file: string) => void): unknown; }; config: { logger: { error(message: string): void; }; }; }): void;",
+          "enforce": "enforce: 'pre';",
+          "name": "name: string;"
+        }
+      },
+      "EXIT_CODES": {
+        "kind": "const",
+        "text": "export const EXIT_CODES: Readonly<{ stale: 1; config: 2; conflict: 3; authoring: 4; }>;"
+      },
+      "GenerateContentResult": {
+        "kind": "interface",
+        "text": "GenerateContentResult",
+        "members": {
+          "authoringRoots": "authoringRoots: string[];",
+          "dependencies": "dependencies: string[];",
+          "targets": "targets: DoqContentTargetResult[];"
+        }
+      },
+      "buildContent": {
+        "kind": "function",
+        "text": "export function buildContent(options?: DoqContentOptions): Promise<BuildContentResult>;"
+      },
+      "checkContent": {
+        "kind": "function",
+        "text": "export function checkContent(options?: DoqContentOptions): Promise<CheckContentResult>;"
+      },
+      "doqContent": {
+        "kind": "function",
+        "text": "export function doqContent(options?: DoqContentOptions): DoqContentVitePlugin;"
+      },
+      "formatDiagnostic": {
+        "kind": "function",
+        "text": "export function formatDiagnostic(diagnostic: DoqContentDiagnostic): string;"
+      },
+      "generateContent": {
+        "kind": "function",
+        "text": "export function generateContent(options?: DoqContentOptions): Promise<GenerateContentResult>;"
+      },
+      "loadContentConfig": {
+        "kind": "function",
+        "text": "export function loadContentConfig(options?: DoqContentOptions): Promise<{ cwd: string; targets: Required<DoqContentTarget>[]; }>;"
       }
     }
   },
