@@ -9,7 +9,7 @@ type FrontMatter = (text: string) => { attributes: unknown };
 
 /** Node is looked up at run time, so the module also loads in a browser, where there is nothing to read. */
 const buildProcess = (): BuildProcess | undefined => (globalThis as { process?: BuildProcess }).process;
-const nodeFs = (): NodeFs | undefined => buildProcess()?.getBuiltinModule?.('node:fs') as NodeFs | undefined;
+const nodeFs = (): NodeFs | undefined => buildProcess()?.getBuiltinModule?.('fs') as NodeFs | undefined;
 
 /** Markdown files below `src/content/<directory>` in the working directory; undefined when the folder cannot be read. */
 export function listDoqMarkdown(directory: string): readonly string[] | undefined {
@@ -22,7 +22,7 @@ export function listDoqMarkdown(directory: string): readonly string[] | undefine
 function frontMatter(): FrontMatter | undefined {
   try {
     const node = buildProcess();
-    const { createRequire } = node?.getBuiltinModule?.('node:module') as NodeModule;
+    const { createRequire } = node?.getBuiltinModule?.('module') as NodeModule;
     const fromApp = createRequire(`${node!.cwd()}/package.json`);
     const sources = [() => fromApp, ...['@analogjs/platform', '@analogjs/content'].map(name => () => createRequire(fromApp.resolve(`${name}/package.json`)))];
     for (const source of sources) {

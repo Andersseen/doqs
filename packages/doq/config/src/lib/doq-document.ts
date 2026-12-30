@@ -130,7 +130,7 @@ function namelessSource(file: { relativePath?: string; path?: string; content?: 
   const directory = [file.path, file.relativePath].filter(Boolean).join('/');
   try {
     const node = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process;
-    const fs = node?.getBuiltinModule?.('node:fs') as NodeFs | undefined;
+    const fs = node?.getBuiltinModule?.('fs') as NodeFs | undefined;
     const found = fs?.readdirSync(directory).find(name => /\..*\.|^\./.test(name) && fs.readFileSync(`${directory}/${name}`, 'utf8') === file.content);
     if (found) return `${directory}/${found}`;
   } catch { /* The directory is not relative to the working directory, or it cannot be read. */ }

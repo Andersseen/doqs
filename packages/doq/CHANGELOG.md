@@ -14,6 +14,7 @@
 - **Relative links work without `.md`.** `[Setup](./setup)` did nothing; it now opens the page, and a page that does not exist is reported like any broken link.
 - **The mobile menu scrolls.** The drawer grew as tall as its content instead of the screen, so the links below the fold could not be reached in documentation with many pages.
 - **A wide image fits the page.** In an application without a CSS reset it made the whole page scroll sideways on a phone.
+- **Source maps of a browser build no longer contain the text `node:fs`.** The code that reads files while prerendering never reached the JavaScript, but its source did reach the map, and a check that looks for Node modules in the output reported it.
 
 ### Changed
 
