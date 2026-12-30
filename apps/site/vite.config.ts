@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import analog from '@analogjs/platform';
 import tailwindcss from '@tailwindcss/vite';
-import { doqPrerenderRoutes } from '@doqs/analog';
+import { doqPrerenderRoutes } from '@doqs/analog/config';
 import { doqDeterministicMarkdown, doqSequentialBuilds } from '@doqs/analog/vite';
 import { doqPaths } from './src/doq.paths';
 import { docsRoutes } from './src/lib/docs-routes';

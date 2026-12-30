@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **File names and slugs with accents or other alphabets open their page.** `instalación.md` and `slug: guía-rápida` appeared in the menu and said "Documentation page not found". Both ways of storing an accent (composed, and decomposed as on macOS) now give the same URL. A page in a subfolder with its own `slug` was not found either.
+- **The Vite configuration no longer depends on the order of its imports.** With Analog 3, importing `doqPrerenderRoutes` from `@doqs/analog` before Angular's plugin stopped the build with "The injectable 'PlatformLocation' needs to be compiled using the JIT compiler". `doq init` and the documentation now import it from `@doqs/analog/config`, which works in any order. The export of the main entry stays.
+- **An archived version without Markdown stops the build** and names the version and its folder. Before, every page of the documentation was empty and the build exited 0.
+
+### Added
+
+- `doq doctor` warns when `vite.config.*` imports values from `@doqs/analog` (`setup.vite-import`), and fails when Analog 3 is used without its `angular()` or `nitro()` plugin (`setup.analog-plugins`): that build exits 0 and writes no page.
+
 ## 0.17.0
 
 Analog 3 support, and three content failures that shipped broken documentation after a successful build. No existing export, configuration key, frontmatter key, route or `--host-docs-*` token changed.

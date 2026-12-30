@@ -1,3 +1,5 @@
+import { nodeFs } from './doq-build-files';
+
 export interface DoqDocumentAttributes {
   title?: string;
   description?: string;
@@ -58,13 +60,14 @@ export function normalizeDoqDocument(
   const filename = file.filename.replace(/\\/g, '/');
   const rootIndex = filename.lastIndexOf(root);
   if (rootIndex < 0 || (rootIndex > 0 && filename[rootIndex - 1] !== '/') || !filename.endsWith('.md')) return null;
-  const sourceSlug = filename.slice(rootIndex + root.length, -3).replace(/\/index$/, '');
+  // One spelling for accents: macOS and some editors store them decomposed, and a URL must not depend on that.
+  const sourceSlug = filename.slice(rootIndex + root.length, -3).replace(/\/index$/, '').normalize('NFC');
   if (!sourceSlug || sourceSlug.split('/').some(part => !part || part === '.' || part === '..')) return null;
   const explicitSlug = file.attributes.slug;
   if (explicitSlug !== undefined && (typeof explicitSlug !== 'string' || !explicitSlug.trim())) {
     throw new Error(`Doq: invalid empty slug in ${filename}`);
   }
-  const rawSlug = explicitSlug?.trim().replace(/^\/+|\/+$/g, '');
+  const rawSlug = explicitSlug?.trim().replace(/^\/+|\/+$/g, '').normalize('NFC');
   const slug = rawSlug || sourceSlug;
   if (slug.split('/').some(part => !/^[\p{L}\p{N}_~-]+$/u.test(part))) {
     throw new Error(`Doq: invalid slug "${slug}" in ${filename}; use non-empty path segments containing letters, numbers, "_", "-", or "~".`);
@@ -107,8 +110,6 @@ function prerenderSource(file: { name: string; relativePath?: string; path?: str
   return [file.path, file.relativePath, `${file.name}${file.extension ? `.${file.extension}` : ''}`].filter(Boolean).join('/');
 }
 
-interface NodeFs { readdirSync(path: string): string[]; readFileSync(path: string, encoding: 'utf8'): string }
-
 /**
  * Analog 2 hands over an empty `name` for a file name with more than one dot (`v1.2.md`), so the file is looked up on disk
  * by its content. Only runs while a build is failing; without file access the document title identifies the page instead.
@@ -116,8 +117,7 @@ interface NodeFs { readdirSync(path: string): string[]; readFileSync(path: strin
 function namelessSource(file: { relativePath?: string; path?: string; content?: string; attributes?: { slug?: unknown; title?: unknown } }): string {
   const directory = [file.path, file.relativePath].filter(Boolean).join('/');
   try {
-    const node = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process;
-    const fs = node?.getBuiltinModule?.('node:fs') as NodeFs | undefined;
+    const fs = nodeFs();
     const found = fs?.readdirSync(directory).find(name => /\..*\.|^\./.test(name) && fs.readFileSync(`${directory}/${name}`, 'utf8') === file.content);
     if (found) return `${directory}/${found}`;
   } catch { /* The directory is not relative to the working directory, or it cannot be read. */ }
@@ -149,6 +149,7 @@ export function doqPrerenderRoute(
     }
     slug = [file.relativePath, file.name].filter(Boolean).join('/').replace(/\/index$/, '');
   }
+  slug = slug.normalize('NFC');
   if (!slug || slug.split('/').some(part => !/^[\p{L}\p{N}_~-]+$/u.test(part))) {
     throw new Error(`Doq: invalid prerender slug "${slug}" for "${prerenderSource(file)}"; use letters, numbers, "_", "-" or "~" in the file name or in "slug:".`);
   }

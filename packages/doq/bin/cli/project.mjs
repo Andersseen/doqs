@@ -97,6 +97,17 @@ export async function inspectProject(root, options = {}) {
   return { root, srcDir, viteConfig, sources, where, paths, stylesheet, hasSrc: await exists(srcRoot) };
 }
 
+/** Names imported as values (not types) from exactly `specifier`; `* as x` and default imports count too. */
+export function valueImports(code, specifier) {
+  const names = [];
+  for (const match of code.matchAll(/(?<![\w$.])import\s+(?!type\s)([^'"`;]+?)\s+from\s*(['"])([^'"]+)\2/g)) {
+    if (match[3] !== specifier) continue;
+    const [, before, braces] = /^([^{]*)(?:\{([\s\S]*)\})?/.exec(match[1]);
+    names.push(...before.split(','), ...(braces ?? '').split(',').filter(name => !/^\s*type\s/.test(name)));
+  }
+  return names.map(name => name.trim()).filter(Boolean);
+}
+
 /** Joins a mount path and a slug: ("/docs", "a") → "/docs/a"; ("/", "a") → "/a". */
 export const publicPath = (basePath, slug) => `/${[...basePath.split('/').filter(Boolean), slug].filter(Boolean).join('/')}`;
 

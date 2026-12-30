@@ -17,6 +17,18 @@ The stylesheet is not imported. Add `@import '@doqs/analog/styles.css';` to your
 - `doqRoutes(doqConfig)` is not passed to `withExtraRoutes()`.
 - On static hosting, the route was not prerendered. Run `doq doctor --build`.
 
+## `The injectable 'PlatformLocation' needs to be compiled using the JIT compiler`
+
+`vite.config.ts` imports `doqPrerenderRoutes` from `@doqs/analog`. With Analog 3 that only works when the import comes after the one of `@analogjs/vite-plugin-angular`. Import it from `@doqs/analog/config`, which works in any order. Doctor reports this as `Doqs imports in the Vite configuration`.
+
+## The build succeeds but writes no pages
+
+With Analog 3, `angular()` and `nitro()` must be in `plugins` next to `analog()`; see [Analog configuration](/docs/analog-configuration). Doctor reports this as `Angular and Nitro plugins (Analog 3)`.
+
+## `version "…" has no Markdown documents`
+
+`versioning.archives` names a content folder that is missing or has no Markdown. Add the files, or remove that version.
+
 ## `doqDeterministicMarkdown: no "analogjs-content-file" plugin`
 
 The helper found no Analog Markdown plugin. Place it after `analog()` in the same Vite configuration, or remove it if you do not render Markdown through `@analogjs/platform`. [Details](/docs/operations/deterministic-vite-plugin).

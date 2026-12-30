@@ -160,7 +160,7 @@ const doqConfig = defineDoqConfig({ ...doqPaths });
         : `${hasPrerender ? '' : 'doqPrerenderRoutes() is not used. '}${hasHighlighter ? '' : 'analog({ content: { highlighter } }) is not set. '}`.trim() || 'Present.',
       snippet: {
         file: viteConfig?.path ?? 'vite.config.ts',
-        code: `import { doqPrerenderRoutes } from '@doqs/analog';
+        code: `import { doqPrerenderRoutes } from '@doqs/analog/config';
 import { doqPaths } from './${project.srcDir}/doq.paths';
 
 // inside analog({ ... }):

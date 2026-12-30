@@ -33,7 +33,7 @@ YAML reads `title: 2026` as a number and `title: 2026-03-01` as a date; Doqs sho
 
 ## Routes
 
-Without a `slug`, `src/content/docs/guides/setup.md` is served at `/docs/guides/setup`, and `index.md` represents its folder. Slug segments may contain letters, numbers, `_`, `-` and `~`.
+Without a `slug`, `src/content/docs/guides/setup.md` is served at `/docs/guides/setup`, and `index.md` represents its folder. Slug segments may contain letters, numbers, `_`, `-` and `~`. Letters include accents and other alphabets: `instalación.md` is served at `/docs/instalación`.
 
 Invalid slugs and two documents on one URL fail with a diagnostic naming the files. `pnpm exec doq doctor` finds them before a build does.
 

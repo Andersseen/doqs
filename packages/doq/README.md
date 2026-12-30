@@ -58,13 +58,17 @@ export const doqPaths = { contentDirectory: 'docs', basePath: '/docs' } as const
 
 ```ts
 // vite.config.ts
+import { doqPrerenderRoutes } from '@doqs/analog/config'; // not '@doqs/analog': that entry loads Angular's router
+import { doqDeterministicMarkdown } from '@doqs/analog/vite';
+
+// plugins; with Analog 3 keep angular() and nitro() next to analog()
 analog({
   ssr: true,
   static: true,
   content: { highlighter: 'prism' },
   prerender: { routes: async () => ['/', ...doqPrerenderRoutes(doqPaths)] },
 }),
-doqDeterministicMarkdown(), // from '@doqs/analog/vite'; recommended, see below
+doqDeterministicMarkdown(), // recommended, see below
 ```
 
 ```ts

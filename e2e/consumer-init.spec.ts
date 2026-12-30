@@ -71,6 +71,22 @@ test.describe('E2E-101 newly initialized consumers', () => {
       await expect(page.getByRole('region', { name: 'Interactive button preview' })).toHaveCount(0);
     });
 
+    test(`E2E-160 ${name}: file names and slugs with accents`, async ({ page }) => {
+      await watchDomReplacement(page);
+      const at = (slug: string) => `${docs}/${encodeURI(slug)}`;
+      await page.goto(at('guías/instalación'));
+      await expect(page.getByRole('heading', { level: 1, name: 'Instalación' })).toBeVisible();
+      await expectHydrated(page, { documentation: true });
+      await expect(page.locator('.doq-nav-link.is-active').first()).toHaveText('Instalación');
+      // The file on disk is spelled with a decomposed accent; its URL is not.
+      await page.locator('article').getByRole('link', { name: 'Guía' }).click();
+      await expect(page).toHaveURL(at('guías/año'));
+      await expect(page.getByRole('heading', { level: 1, name: 'Año' })).toBeVisible();
+      await page.locator('.doq-sidebar').getByRole('link', { name: 'Guía rápida' }).click();
+      await expect(page).toHaveURL(at('guía-rápida'));
+      await expect(page.getByRole('heading', { level: 1, name: 'Guía rápida' })).toBeVisible();
+    });
+
     test(`DX-016 ${name}: client-side navigation and Back/Forward stay in one document`, async ({ page }) => {
       await watchDomReplacement(page);
       await page.goto(entry);

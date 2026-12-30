@@ -19,6 +19,13 @@ export function fileList() {
   }));
 }
 
+/** Analog's own key: the percent-encoded slug replaces the file name, below the first content folder when it has a slash. */
+function mapKey(doc: FakeDoc): string {
+  const path = `/src/content/${doc.directory ?? 'docs'}/${doc.source}`.split('/');
+  const slug = encodeURI(String(doc.attributes?.['slug'] || path.at(-1)));
+  return `${path.slice(0, slug.includes('/') ? 4 : -1).join('/')}/${slug}.md`.replace(/\/{2,}/g, '/');
+}
+
 export function fileMap(): Record<string, () => Promise<string>> {
   // Typed as Analog 2 declares it; Analog 3 resolves the same map to modules.
   return Object.fromEntries(
@@ -26,8 +33,7 @@ export function fileMap(): Record<string, () => Promise<string>> {
       const front = Object.entries(doc.attributes ?? {})
         .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
         .join('\n');
-      // Analog re-keys its loader map by the frontmatter slug, so mirror that.
-      return [`/src/content/${doc.directory ?? 'docs'}/${doc.attributes?.['slug'] ?? doc.source}.md`, async () =>
+      return [mapKey(doc), async () =>
         (contentState.analog3 ? { default: doc.body ?? '', metadata: doc.attributes ?? {} } : `---\n${front}\n---\n${doc.body ?? ''}`) as string];
     }),
   );

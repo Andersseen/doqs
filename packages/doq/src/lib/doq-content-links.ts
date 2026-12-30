@@ -16,7 +16,7 @@ export function resolveContentPath(file: string, target: string): string | undef
     if (part !== '..') parts.push(part);
     else if (parts.pop() === undefined) return undefined;
   }
-  return parts.join('/');
+  return parts.join('/').normalize('NFC');
 }
 
 /** Replaces links to Markdown files with what `resolve` returns; a link it cannot resolve stays as written. */
@@ -32,7 +32,7 @@ export function rewriteMarkdownLinks(html: string, resolve: (target: string) => 
   });
 }
 
-const contentPath = (filename: string): string => filename.slice(filename.lastIndexOf('src/content/') + 'src/content/'.length);
+const contentPath = (filename: string): string => filename.slice(filename.lastIndexOf('src/content/') + 'src/content/'.length).normalize('NFC');
 
 /**
  * Returns a function that turns links between Markdown files into public URLs, with the document catalog the navigation

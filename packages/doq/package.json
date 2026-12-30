@@ -34,7 +34,9 @@
     "./vite": { "types": "./bin/vite.d.mts", "default": "./bin/vite.mjs" },
     "./api-reference": { "types": "./bin/api-reference.d.mts", "default": "./bin/api-reference.mjs" },
     "./content": { "types": "./bin/content.d.mts", "default": "./bin/content.mjs" },
-    "./styles.css": "./styles.css"
+    "./styles.css": "./styles.css",
+    "./package.json": "./package.json",
+    "./config": { "types": "./dist/types/doqs-analog-config.d.ts", "default": "./dist/fesm2022/doqs-analog-config.mjs" }
   },
   "scripts": {
     "build": "ng-packagr -p ng-package.json",

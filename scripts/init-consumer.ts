@@ -16,6 +16,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { analog3Dependencies, analog3Pin, analogPin, angular22Range } from './analog-pin.ts';
+import { quickstartFiles } from '../apps/site/src/lib/quickstart.ts';
 import { buildAot } from './aot-guard.ts';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -66,6 +67,21 @@ const json = (args: string[], expected: number | null = 0) => {
   const result = run('pnpm', ['--silent', 'exec', 'doq', ...args, '--json'], expected);
   return JSON.parse(result.stdout) as any;
 };
+
+/** The complete files a reader copies from the Analog configuration guide, for one Analog version tab. */
+async function guideFiles(tab: string): Promise<Record<string, string>> {
+  const guide = await readFile(resolve(repo, 'apps/site/src/content/docs/analog-configuration.md'), 'utf8');
+  const fence = (from: string) => {
+    const start = guide.indexOf('```ts\n', guide.indexOf(from)) + 6;
+    assert.ok(guide.includes(from), `the guide has no "${from.trim()}"`);
+    return guide.slice(start, guide.indexOf('\n```', start));
+  };
+  return {
+    'src/doq.paths.ts': fence(':::code src/doq.paths.ts\n'),
+    'vite.config.ts': fence(`:::tab ${tab}\n`),
+    'src/app/app.config.ts': fence(':::code src/app/app.config.ts\n'),
+  };
+}
 
 // 1. A bare Analog host: router and platform only. Content, prismjs and Doqs are what the documentation says to add.
 await rm(outDir, { recursive: true, force: true });
@@ -288,7 +304,12 @@ assert.equal(json(['init', ...modeArgs]).integration, 'complete');
 // registered under the name of Doqs' deprecated built-in one.
 await write('src/content/docs/year.md', '---\ntitle: 2026\n---\n\nA numeric title.\n');
 await write('src/content/docs/untitled-page.md', 'A page without frontmatter.\n');
-await write('src/content/docs/own-button.md', '---\ntitle: Own button\n---\n\n::demo[button]\n');
+const ownButton = '---\ntitle: Own button\n---\n\n::demo[button]\n';
+await write('src/content/docs/own-button.md', ownButton);
+// Accents in the file name and in the slug, one of them decomposed as macOS can store it.
+await write('src/content/docs/guías/instalación.md', '---\ntitle: Instalación\n---\n\n[Guía](./año.md)\n');
+await write(`src/content/docs/guías/${'año'.normalize('NFD')}.md`, '---\ntitle: Año\n---\n\nHola.\n');
+await write('src/content/docs/quick.md', '---\ntitle: Guía rápida\nslug: guía-rápida\ngroup: guías\n---\n\nHola.\n');
 await write(
   'src/app/own-button-demo.ts',
   `import { Component, signal } from '@angular/core';
@@ -312,7 +333,45 @@ assert.match(rejected.stdout + rejected.stderr, /Doq: "title" must be text in sr
 await rm(resolve(outDir, 'src/content/docs/broken.md'));
 await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
 
-// 9. A production build, then the output checks.
+// 9. What someone copies from the documentation and the landing page builds as written, and so does what `init` printed with
+// its imports in any position: with Analog 3 the build used to stop when Doqs came before Angular's plugin.
+if (mode === 'embedded') {
+  const variants: { name: string; files: Record<string, string> }[] = [
+    { name: 'the Analog configuration guide', files: await guideFiles(analog3 ? 'Analog 3' : 'Analog 2.9') },
+  ];
+  if (analog3) {
+    variants.push({
+      name: 'the landing page',
+      files: Object.fromEntries(quickstartFiles.map((f) => [f.file, f.code])),
+    });
+    const importLines = vite.split('\n').filter((line) => line.startsWith('import '));
+    const doqsLines = importLines.filter((line) => /@doqs\/analog|doq\.paths/.test(line));
+    const hostLines = importLines.filter((line) => !doqsLines.includes(line));
+    const rest = vite.slice(vite.indexOf('\nexport default'));
+    for (const position of [0, 2, hostLines.length])
+      variants.push({
+        name: `Doqs imports at position ${position}`,
+        files: { 'vite.config.ts': `${hostLines.toSpliced(position, 0, ...doqsLines).join('\n')}\n${rest}` },
+      });
+  }
+  const files = [...new Set(variants.flatMap((variant) => Object.keys(variant.files)))];
+  const originals = await Promise.all(files.map(async (file) => [file, await read(file)] as const));
+  const restore = () => Promise.all(originals.map(([file, text]) => write(file, text)));
+  await rm(resolve(outDir, 'src/content/docs/own-button.md'));
+  for (const variant of variants) {
+    console.log(`init-consumer: build with ${variant.name}`);
+    for (const [file, text] of Object.entries(variant.files)) await write(file, `${text}\n`);
+    run('pnpm', ['build']);
+    const report = json(['doctor', '--build'], analog ? null : 0);
+    for (const id of ['setup.vite-import', 'build.routes', 'build.documents'])
+      assert.equal(report.findings.find((item: any) => item.id === id)?.status, 'PASS', `${variant.name}: ${id}`);
+    await restore();
+    await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
+  }
+  await write('src/content/docs/own-button.md', ownButton);
+}
+
+// 10. A production build, then the output checks.
 buildAot('init-consumer', outDir, () => run('pnpm', ['build']));
 const built = json(['doctor', '--build'], analog ? null : 0);
 assert.equal(built.findings.find((item: any) => item.id === 'build.routes')?.status, 'PASS');
