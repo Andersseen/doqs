@@ -361,7 +361,7 @@ if (mode === 'embedded') {
   for (const variant of variants) {
     console.log(`init-consumer: build with ${variant.name}`);
     for (const [file, text] of Object.entries(variant.files)) await write(file, `${text}\n`);
-    run('pnpm', ['build']);
+    buildAot('init-consumer', outDir, () => run('pnpm', ['build']));
     const report = json(['doctor', '--build'], analog ? null : 0);
     for (const id of ['setup.vite-import', 'build.routes', 'build.documents'])
       assert.equal(report.findings.find((item: any) => item.id === id)?.status, 'PASS', `${variant.name}: ${id}`);
