@@ -25,7 +25,7 @@ Doqs is a library for one situation: documentation that lives inside an Angular 
 
 What each project says about itself in its official documentation, reviewed on 30 December 2026.
 
-| | Doqs | ngDoc | Storybook | Starlight |
+| Aspect | Doqs | ngDoc | Storybook | Starlight |
 | --- | --- | --- | --- | --- |
 | What it is | Library for an Analog application | Documentation generator for Angular projects | Workshop for components in isolation | Documentation theme for Astro |
 | Where the pages live | Inside your application | Inside your application | In its own site | In an Astro site |

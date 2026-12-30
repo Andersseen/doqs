@@ -170,7 +170,7 @@
 }
 .hero-title {
   /* The gradient is clipped to this box, so the box has to include the descenders of the last line. */
-  padding-bottom: 0.22em;
+  padding-bottom: 0.16em;
   /* Plain text in the markup (prerendered and read as one string); the colour runs into the brand on the last lines. */
   background: linear-gradient(180deg, var(--foreground) 45%, color-mix(in oklab, var(--primary) 85%, var(--foreground)) 72%, var(--primary));
   -webkit-background-clip: text;
@@ -242,16 +242,16 @@
 /* The height the playground takes at each width, reserved so that nothing moves when it arrives. */
 .live-demo {
   display: grid;
-  min-height: 77rem;
+  min-height: 77.6rem;
 }
 @media (min-width: 40rem) {
   .live-demo {
-    min-height: 62.2rem;
+    min-height: 62.8rem;
   }
 }
 @media (min-width: 48rem) and (max-width: 63.99rem), (min-width: 80rem) {
   .live-demo {
-    min-height: 55.4rem;
+    min-height: 57.2rem;
   }
 }
 .live-placeholder {
@@ -262,6 +262,11 @@
   text-align: center;
   border: 1px dashed var(--border);
   border-radius: 0.75rem;
+}
+/* A piece of Doqs in the landing: its tokens without the page-sized box they come with. */
+.live-doqs.doq-shell {
+  min-height: 0;
+  background: transparent;
 }
 /* The landing has its own button for the search, so the one of the documentation stays out of the page. */
 .live-search .doq-search-trigger {

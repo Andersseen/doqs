@@ -14,6 +14,8 @@ const doqs = [{ provide: DOQ_CONFIG, useValue: doqConfig }, DoqI18n];
   imports: [DoqPlaygroundComponent],
   providers: doqs,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `doq-shell` carries the Doqs tokens (borders, surfaces) outside a documentation page.
+  host: { class: 'doq-shell live-doqs' },
   template: `<doq-playground uid="landing-playground" playgroundId="movement-enter" [definition]="definition" />`,
 })
 export class LivePlayground {
@@ -26,7 +28,7 @@ export class LivePlayground {
   imports: [DoqSearchComponent],
   providers: doqs,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'live-search' },
+  host: { class: 'doq-shell live-doqs live-search' },
   template: `<doq-search />`,
 })
 export class LiveSearch {

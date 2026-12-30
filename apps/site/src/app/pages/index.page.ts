@@ -124,7 +124,7 @@ pnpm exec doq-api check --entry src/public-api.ts`;
           Works with Analog 3
           <lmn-arrow-right class="transition-transform group-hover:translate-x-0.5" [size]="14" />
         </a>
-          <h1 id="hero-title" class="mt-6 max-w-4xl text-[clamp(2.5rem,7vw,5.5rem)] leading-[1.02] font-bold tracking-tight text-balance hero-title">
+          <h1 id="hero-title" class="mt-6 max-w-5xl text-[clamp(2.5rem,7vw,5.25rem)] leading-[1.02] font-bold tracking-tight text-balance hero-title">
             Your documentation, inside your Angular app.
           </h1>
           <p class="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">

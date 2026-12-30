@@ -718,6 +718,29 @@
         "kind": "type",
         "text": "type DoqRichSegment = { readonly kind: 'html'; readonly html: string; } | { readonly kind: 'demo'; readonly id: string; } | { readonly kind: 'tabs'; readonly label: string; readonly tabs: readonly DoqTab[]; readonly codeOnly: boolean; };"
       },
+      "DoqSearchComponent": {
+        "kind": "class",
+        "text": "DoqSearchComponent",
+        "members": {
+          "choose": "choose(event: MouseEvent, result: DoqSearchResult): void;",
+          "close": "close(): void;",
+          "constructor": "constructor();",
+          "dismissOnBackdrop": "dismissOnBackdrop(event: MouseEvent): void;",
+          "i18n": "readonly i18n: DoqI18n;",
+          "locale": "readonly locale: _angular_core.InputSignal<string>;",
+          "onInput": "onInput(value: string): void;",
+          "onKeydown": "onKeydown(event: KeyboardEvent): void;",
+          "openFirst": "openFirst(): void;",
+          "query": "readonly query: _angular_core.WritableSignal<string>;",
+          "reset": "reset(): void;",
+          "results": "readonly results: _angular_core.WritableSignal<DoqSearchResult[]>;",
+          "shortcutHint": "readonly shortcutHint: _angular_core.WritableSignal<string>;",
+          "show": "show(): void;",
+          "status": "readonly status: _angular_core.WritableSignal<SearchStatus>;",
+          "statusText": "statusText(): string;",
+          "version": "readonly version: _angular_core.InputSignal<DoqVersion>;"
+        }
+      },
       "DoqShellComponent": {
         "kind": "class",
         "text": "DoqShellComponent",

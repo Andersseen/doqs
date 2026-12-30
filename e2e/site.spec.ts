@@ -36,6 +36,7 @@ test.describe('E2E-030 official website: landing', () => {
     const playground = demo.getByRole('group', { name: 'Angular Movement enter animation' });
     await expect(playground).toBeVisible();
     expect(Math.abs((await demo.boundingBox())!.height - before)).toBeLessThanOrEqual(4);
+    await expect(playground, 'the styles of the documentation reach it').toHaveCSS('border-top-width', '1px');
     await playground.getByLabel('Preset').selectOption({ label: 'zoom-in' });
     await expect(playground.getByTestId('movement-target')).toHaveText('zoom-in');
     await expect(playground.locator('pre').first()).toContainText('moveEnter="zoom-in"');
