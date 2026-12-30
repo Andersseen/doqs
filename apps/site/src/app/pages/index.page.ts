@@ -1,5 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoltBadge, VoltCard, VoltCardContent, VoltCardDescription, VoltCardHeader, VoltCardTitle, VoltNativeButton } from '@voltui/components';
 import {
@@ -17,47 +16,52 @@ import { LmnCheckBadgeIcon } from 'lumen-icons/check-badge';
 import { LmnCodeBracketIcon } from 'lumen-icons/code-bracket';
 import { LmnDocumentCheckIcon } from 'lumen-icons/document-check';
 import { LmnGithubIcon } from 'lumen-icons/github';
-import { LmnCommandLineIcon } from 'lumen-icons/command-line';
-import { LmnMagnifyingGlassIcon } from 'lumen-icons/magnifying-glass';
 import { LmnPuzzlePieceIcon } from 'lumen-icons/puzzle-piece';
-import { LmnServerStackIcon } from 'lumen-icons/server-stack';
-import { LmnSquaresPlusIcon } from 'lumen-icons/squares-plus';
-import { LmnSwatchIcon } from 'lumen-icons/swatch';
-import { LmnTagIcon } from 'lumen-icons/tag';
-import { CodeTabs, type CodeExample } from '../code-tabs';
 import { CodeBlock } from '../components/code-block';
-import { HeroStage } from '../components/hero-stage';
+import { LiveDemo } from '../components/live-demo';
+import { SearchButton } from '../components/search-button';
 import { SectionHeading } from '../components/section-heading';
-import { ProductPreview } from '../components/product-preview';
-import { CopyCommand } from '../copy-command';
-import { quickstartFiles } from '../../lib/quickstart';
-import { installCommand, siteLinks } from '../../lib/site-config';
+import { Terminal, type TerminalStep } from '../components/terminal';
+import { siteLinks } from '../../lib/site-config';
 
-interface Capability {
-  readonly icon: Type<unknown>;
-  readonly title: string;
-  readonly text: string;
-}
+/** The whole path, run on a new Analog 3 application; `…` marks lines left out of the real output. */
+const steps: readonly TerminalStep[] = [
+  { command: 'npm install @doqs/analog' },
+  {
+    command: 'npx --no doq init',
+    output: `  create       src/doq.paths.ts
+  create       src/content/docs/introduction.md
+  create       src/content/docs/getting-started.md
+Scaffold complete.
+…`,
+  },
+  { note: 'paste the snippets it prints into styles.css, app.config.ts and vite.config.ts' },
+  {
+    command: 'npx --no doq doctor',
+    output: `…
+PASS    Doqs providers and routes: found in src/app/app.config.ts
+PASS    Prerender routes: doqPrerenderRoutes() is used  [vite.config.ts]
+33 passed, 0 warning(s), 0 failed, 0 unknown (check manually).`,
+  },
+  { command: 'npm run build' },
+];
 
-/** The stack Doqs is built on and with, shown as a quiet strip under the hero. */
-const stack = ['Angular 21', 'Analog.js', 'Vite', 'Signals', 'Pagefind', 'Volt UI', 'Angular Movement'] as const;
-
-const steps = [
-  ['Install', 'Add the package next to Analog’s content packages.'],
-  ['Configure', 'Share the paths, prerender with Analog and register Doqs in your app config.'],
-  ['Write Markdown', 'Drop files into src/content/docs. Routes, sidebar and table of contents follow.'],
-  ['Build and deploy', 'vite build prerenders everything to static files you can host anywhere.'],
+/** What else is included, one line each, so the three differentiators above keep the weight. */
+const capabilities = [
+  ['Search', 'static full-text search, no backend.'],
+  ['Versions', 'older releases stay readable at their own URLs.'],
+  ['Languages', 'one Markdown folder per language, with right-to-left support.'],
+  ['Theme', 'your CSS tokens; Doqs sets no global styles.'],
+  ['Slots', 'your own components on the index and after every page.'],
 ] as const;
 
-/** The smaller capabilities, shown as a quiet list so the three differentiators above keep the weight. */
-const capabilities: readonly Capability[] = [
-  { icon: LmnMagnifyingGlassIcon, title: 'Static full-text search', text: 'Optional Pagefind index built from your prerendered output. No backend, off by default.' },
-  { icon: LmnServerStackIcon, title: 'SSR and SSG', text: 'doqPrerenderRoutes() feeds Analog’s prerenderer: every page ships as static HTML and hydrates cleanly.' },
-  { icon: LmnTagIcon, title: 'Versioned documentation', text: 'Keep older releases readable at stable /v/<id> URLs, with a version selector and version-filtered search.' },
-  { icon: LmnSwatchIcon, title: 'Host-owned theme and layout', text: 'Restyle with --host-docs-* CSS tokens. Doqs sets no global html or body styles.' },
-  { icon: LmnSquaresPlusIcon, title: 'Composition slots', text: 'Add your own standalone components after the docs index intro or after every document.' },
-  { icon: LmnCommandLineIcon, title: 'CLI', text: 'doq init scaffolds the files, doq doctor checks the integration and reports what it cannot verify.' },
-];
+const playgroundSource = `---
+title: Enter animations
+---
+
+Change the settings and watch it enter:
+
+::playground[movement-enter]`;
 
 const demoDirective = `## Try it
 
@@ -68,37 +72,8 @@ const sourceDirective = `::source{file="src/button.ts" region="usage" title="but
 const apiCommand = `pnpm exec doq-api generate --entry src/public-api.ts
 pnpm exec doq-api check --entry src/public-api.ts`;
 
-const examples: readonly CodeExample[] = [
-  ...quickstartFiles,
-  {
-    id: 'api',
-    tab: 'API reference',
-    file: 'package.json',
-    code: `// optional: reference pages generated from your public TypeScript API
-"scripts": {
-  "api": "doq-api generate --entry src/public-api.ts",
-  "api:check": "doq-api check --entry src/public-api.ts"
-}`,
-  },
-  {
-    id: 'demos',
-    tab: 'Demo registration',
-    file: 'src/app/app.config.ts',
-    code: `// one registry for inline and frontmatter demos
-const doqConfig = defineDoqConfig({
-  ...doqPaths,
-  demos: {
-    'install-command': InstallCommandComponent,
-    'enter-animation': EnterAnimationDemoComponent,
-  },
-});`,
-  },
-];
-
-
 @Component({
   imports: [
-    NgComponentOutlet,
     RouterLink,
     VoltBadge,
     VoltCard,
@@ -122,11 +97,10 @@ const doqConfig = defineDoqConfig({
     LmnGithubIcon,
     LmnPuzzlePieceIcon,
     CodeBlock,
-    CodeTabs,
-    CopyCommand,
-    HeroStage,
-    ProductPreview,
+    LiveDemo,
+    SearchButton,
     SectionHeading,
+    Terminal,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -134,56 +108,68 @@ const doqConfig = defineDoqConfig({
       <section class="hero relative isolate overflow-hidden" aria-labelledby="hero-title">
         <div class="hero-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
         <div class="hero-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
-        <div class="mx-auto grid w-[min(100%-2rem,70rem)] items-center gap-12 pt-12 pb-14 sm:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-8 lg:pt-20 lg:pb-20">
-          <div class="min-w-0">
-            <a
-              class="announce group inline-flex items-center gap-2 rounded-full border border-border bg-background/70 py-1 pr-3 pl-1 text-sm text-muted-foreground no-underline shadow-sm backdrop-blur hover:text-foreground"
-              routerLink="/docs/guides/api-reference"
-              moveWhileHover="lift"
-            >
-              <volt-badge variant="solid" class="gap-1.5 rounded-full">
-                <span class="relative flex size-1.5" aria-hidden="true">
-                  <span class="absolute inline-flex size-full rounded-full bg-primary-foreground" [moveLoop]="{ scale: [1, 2.4], opacity: [0.8, 0] }" moveDuration="1400ms"></span>
-                  <span class="relative inline-flex size-1.5 rounded-full bg-primary-foreground"></span>
-                </span>
-                New
-              </volt-badge>
-              API reference from your TypeScript source
-              <lmn-arrow-right class="transition-transform group-hover:translate-x-0.5" [size]="14" />
+        <div class="mx-auto w-[min(100%-2rem,70rem)] pt-12 pb-16 sm:pt-20 lg:pt-28 lg:pb-28">
+        <a
+          class="announce group inline-flex items-center gap-2 rounded-full border border-border bg-background/70 py-1 pr-3 pl-1 text-sm text-muted-foreground no-underline shadow-sm backdrop-blur hover:text-foreground"
+          routerLink="/docs/analog-configuration"
+          moveWhileHover="lift"
+        >
+          <volt-badge variant="solid" class="gap-1.5 rounded-full">
+            <span class="relative flex size-1.5" aria-hidden="true">
+              <span class="absolute inline-flex size-full rounded-full bg-primary-foreground" [moveLoop]="{ scale: [1, 2.4], opacity: [0.8, 0] }" moveDuration="1400ms"></span>
+              <span class="relative inline-flex size-1.5 rounded-full bg-primary-foreground"></span>
+            </span>
+            New
+          </volt-badge>
+          Works with Analog 3
+          <lmn-arrow-right class="transition-transform group-hover:translate-x-0.5" [size]="14" />
+        </a>
+          <h1 id="hero-title" class="mt-6 max-w-4xl text-[clamp(2.5rem,7vw,5.5rem)] leading-[1.02] font-bold tracking-tight text-balance hero-title">
+            Your documentation, inside your Angular app.
+          </h1>
+          <p class="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            Doqs adds Markdown documentation to the Angular and Analog application you already have. Pages are prerendered and searchable, and your real components work
+            between the paragraphs. Your layout, routes and theme stay yours.
+          </p>
+          <p class="mt-8 flex flex-wrap gap-3">
+            <a voltButton size="lg" class="cta-primary rounded-full px-7" routerLink="/docs/getting-started" moveWhileHover="lift" moveWhileTap="press">
+              Get started <lmn-arrow-right [size]="16" />
             </a>
-            <h1 id="hero-title" class="mt-6 text-[clamp(2.5rem,5.4vw,4.25rem)] leading-[1.02] font-bold tracking-tight text-balance hero-title">
-              Your documentation, inside your Angular app.
-            </h1>
-            <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Doqs adds Markdown documentation to the Angular and Analog.js application you already have: server-rendered, statically generated and searchable,
-              with real Angular components living between the paragraphs. Your layout, routes and theme stay yours.
-            </p>
-            <p class="mt-8 flex flex-wrap gap-3">
-              <a voltButton size="lg" class="cta-primary rounded-full px-7" routerLink="/docs/getting-started" moveWhileHover="lift" moveWhileTap="press">
-                Get started <lmn-arrow-right [size]="16" />
-              </a>
-              <a voltButton size="lg" variant="outline" class="rounded-full px-7" routerLink="/examples" moveWhileHover="lift" moveWhileTap="press">Explore examples</a>
-            </p>
-            <div class="mt-6 max-w-xl"><app-copy-command [command]="installCommand" /></div>
+            <a voltButton size="lg" variant="outline" class="rounded-full px-7" routerLink="/docs" moveWhileHover="lift" moveWhileTap="press">Read the docs</a>
+          </p>
+          <p class="mt-6 mb-0 text-sm text-muted-foreground">
+            Requires Analog 2.9 or 3 and Angular 21 or 22.
+            <a class="text-primary underline underline-offset-4" routerLink="/docs/getting-started" fragment="not-using-analog-yet">Not using Analog yet?</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="demo-band border-y border-border/70 py-16 sm:py-24" aria-labelledby="demo-title">
+        <div class="mx-auto w-[min(100%-2rem,70rem)]">
+          <app-section-heading eyebrow="Live" heading="This is a Doqs page, not a picture" headingId="demo-title">
+            Change the controls: the component below is real, and so is the code it gives you.
+          </app-section-heading>
+          <div class="mt-10 grid items-start gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)]">
+            <div class="min-w-0">
+              <app-code-block file="enter-animations.md" [code]="playgroundSource" />
+              <p class="mt-4 mb-5 text-sm text-muted-foreground">One line of Markdown places a component that your application registered.</p>
+              <app-search-button />
+            </div>
+            <app-live-demo class="block min-w-0" />
           </div>
+        </div>
+      </section>
+
+      <section id="getting-started" class="mx-auto w-[min(100%-2rem,70rem)] pt-16 sm:pt-24" aria-labelledby="start-title">
+        <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div class="min-w-0">
-            <app-hero-stage />
-            <p class="m-0 text-center text-sm">
-              <a class="font-medium text-primary underline-offset-4 hover:underline" routerLink="/examples" fragment="component">Try a real component placed from Markdown</a>
-            </p>
+            <app-section-heading eyebrow="Quick start" heading="Four commands to your first page" headingId="start-title">
+              <code class="font-mono text-[0.9em]">doq init</code> creates the files and prints the few lines to paste into your configuration.
+              <code class="font-mono text-[0.9em]">doq doctor</code> tells you what is missing.
+            </app-section-heading>
+            <a class="feature-link mt-6" routerLink="/docs/analog-configuration">See the complete files <lmn-arrow-right [size]="14" /></a>
           </div>
-        </div>
-
-        <div class="border-y border-border/70 bg-background/60 backdrop-blur">
-          <ul class="stack-strip mx-auto m-0 flex w-[min(100%-2rem,70rem)] list-none flex-wrap items-center justify-center gap-x-8 gap-y-2 p-0 py-4" aria-label="Built on">
-            @for (name of stack; track name) {
-              <li class="font-mono text-xs tracking-wider text-muted-foreground uppercase">{{ name }}</li>
-            }
-          </ul>
-        </div>
-
-        <div class="mx-auto w-[min(100%-2rem,70rem)] py-14 sm:py-20" moveInView="fade-up" [moveInViewOnce]="true" moveDuration="600ms">
-          <app-product-preview />
+          <app-terminal [steps]="steps" />
         </div>
       </section>
 
@@ -237,37 +223,29 @@ const doqConfig = defineDoqConfig({
           </article>
         </div>
 
-        <ul class="mt-5 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3" moveStagger moveStaggerStep="60ms">
-          @for (item of capabilities; track item.title) {
-            <li class="capability rounded-xl border border-border bg-surface p-5" moveInView="fade-up" [moveInViewOnce]="true">
-              <ng-container *ngComponentOutlet="item.icon; inputs: { size: 20, tone: 'primary', background: 'soft', backgroundTone: 'primary', padding: 8, radius: '0.6rem' }" />
-              <h3 class="mt-4 text-lg">{{ item.title }}</h3>
-              <p class="mt-1.5 mb-0 text-sm leading-relaxed text-muted-foreground">{{ item.text }}</p>
-            </li>
+        <ul class="mt-10 grid list-none gap-x-10 gap-y-3 p-0 md:grid-cols-2">
+          @for (item of capabilities; track item[0]) {
+            <li class="text-muted-foreground"><strong class="text-foreground">{{ item[0] }}:</strong> {{ item[1] }}</li>
           }
         </ul>
       </section>
 
-      <section id="getting-started" class="quickstart border-y border-border/70 py-16 sm:py-24" aria-labelledby="start-title">
+      <section class="fit-band border-y border-border/70 py-16 sm:py-24" aria-labelledby="fit-title">
         <div class="mx-auto w-[min(100%-2rem,70rem)]">
-          <app-section-heading eyebrow="Quick start" heading="Up and running in four steps" headingId="start-title">
-            Doqs plugs into an Analog app. Analog keeps its own configuration; Doqs adds its own. The two are separate on purpose.
-          </app-section-heading>
-          <ol class="steps m-0 mt-12 mb-12 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-4" moveStagger moveStaggerStep="90ms">
-            @for (step of steps; track step[0]; let i = $index) {
-              <li class="step relative" moveInView="fade-up" [moveInViewOnce]="true">
-                <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
-                <h3 class="mt-4 text-lg">{{ step[0] }}</h3>
-                <p class="mt-1 mb-0 text-sm text-muted-foreground">{{ step[1] }}</p>
-              </li>
-            }
-          </ol>
-          <div moveInView="fade-up" [moveInViewOnce]="true" moveDuration="550ms"><app-code-tabs [examples]="examples" /></div>
-          <p class="mt-6 max-w-3xl text-muted-foreground">
-            Import <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em]">&#64;doqs/analog/styles.css</code> once in your global stylesheet, then run
-            <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em]">pnpm exec doq init</code> to scaffold the files. The complete walkthrough is the
-            <a class="text-primary underline underline-offset-4" routerLink="/docs/getting-started">getting started guide</a>.
-          </p>
+          <app-section-heading eyebrow="Fit" heading="Is Doqs for you?" headingId="fit-title" />
+          <div class="mt-8 grid gap-8 md:grid-cols-2">
+            <div>
+              <h3 class="text-xl">Yes, if</h3>
+              <p class="mt-2 mb-0 text-muted-foreground">
+                your product or library already runs on Angular and Analog, and you want the documentation to share its layout, routes and components.
+              </p>
+            </div>
+            <div>
+              <h3 class="text-xl">Probably not, if</h3>
+              <p class="mt-2 mb-0 text-muted-foreground">you do not use Analog, you only need a component workshop, or you want a documentation site independent of Angular.</p>
+            </div>
+          </div>
+          <a class="feature-link mt-6" routerLink="/docs/is-doqs-for-you">Compare with ngDoc, Storybook and Starlight <lmn-arrow-right [size]="14" /></a>
         </div>
       </section>
 
@@ -323,11 +301,9 @@ const doqConfig = defineDoqConfig({
 })
 export default class HomePage {
   protected readonly links = siteLinks;
-  protected readonly installCommand = installCommand;
   protected readonly capabilities = capabilities;
-  protected readonly stack = stack;
   protected readonly steps = steps;
-  protected readonly examples = examples;
+  protected readonly playgroundSource = playgroundSource;
   protected readonly demoDirective = demoDirective;
   protected readonly sourceDirective = sourceDirective;
   protected readonly apiCommand = apiCommand;

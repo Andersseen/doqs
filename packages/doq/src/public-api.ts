@@ -10,6 +10,7 @@ export type { DoqRichSegment, DoqDocumentSegment, DoqPlaygroundSegment, DoqTab, 
 export { DoqTabsComponent } from './lib/doq-tabs.component';
 export { DoqVersionSwitcherComponent } from './lib/doq-version-switcher.component';
 export { DoqLocaleSwitcherComponent } from './lib/doq-locale-switcher.component';
+export { DoqSearchComponent } from './lib/doq-search.component';
 export { DoqI18n } from './lib/doq-i18n';
 export { DoqPlaygroundComponent } from './lib/doq-playground.component';
 // Configuration and shared helpers live in the lightweight '@doqs/analog/config' entry; every name below is re-exported unchanged.

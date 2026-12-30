@@ -16,7 +16,6 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { analog3Dependencies, analog3Pin, analogPin, angular22Range } from './analog-pin.ts';
-import { quickstartFiles } from '../apps/site/src/lib/quickstart.ts';
 import { buildAot } from './aot-guard.ts';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -333,17 +332,13 @@ assert.match(rejected.stdout + rejected.stderr, /Doq: "title" must be text in sr
 await rm(resolve(outDir, 'src/content/docs/broken.md'));
 await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
 
-// 9. What someone copies from the documentation and the landing page builds as written, and so does what `init` printed with
+// 9. What someone copies from the documentation builds as written, and so does what `init` printed with
 // its imports in any position: with Analog 3 the build used to stop when Doqs came before Angular's plugin.
 if (mode === 'embedded') {
   const variants: { name: string; files: Record<string, string> }[] = [
     { name: 'the Analog configuration guide', files: await guideFiles(analog3 ? 'Analog 3' : 'Analog 2.9') },
   ];
   if (analog3) {
-    variants.push({
-      name: 'the landing page',
-      files: Object.fromEntries(quickstartFiles.map((f) => [f.file, f.code])),
-    });
     const importLines = vite.split('\n').filter((line) => line.startsWith('import '));
     const doqsLines = importLines.filter((line) => /@doqs\/analog|doq\.paths/.test(line));
     const hostLines = importLines.filter((line) => !doqsLines.includes(line));

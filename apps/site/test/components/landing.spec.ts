@@ -32,14 +32,14 @@ describe('COMP-020 landing page content', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/inside your Angular app/i);
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    for (const name of [/made of your app/i, 'Up and running in four steps', /Built with Doqs/i])
+    for (const name of [/not a picture/i, 'Four commands to your first page', /made of your app/i, 'Is Doqs for you?', /Built with Doqs/i])
       expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy();
   });
 
-  it('LAND-02/03: the primary call to action opens the guide and the secondary one the examples', async () => {
+  it('LAND-02/03: the primary call to action opens the guide and the secondary one the documentation', async () => {
     await render(HomePage, withRouter);
     expect(screen.getAllByRole('link', { name: /Get started/ })[0].getAttribute('href')).toBe('/docs/getting-started');
-    expect(screen.getByRole('link', { name: 'Explore examples' }).getAttribute('href')).toBe('/examples');
+    expect(screen.getByRole('link', { name: 'Read the docs' }).getAttribute('href')).toBe('/docs');
     expect(screen.getByRole('link', { name: /View on GitHub/ }).getAttribute('href')).toBe(siteLinks.github);
   });
 
@@ -52,55 +52,35 @@ describe('COMP-020 landing page content', () => {
       'API reference generated from your source',
       'Examples that cannot drift',
     ]);
-    const names = within(section).getAllByRole('listitem').map((item) => within(item).getByRole('heading', { level: 3 }).textContent);
-    expect(names).toEqual(
-      expect.arrayContaining(['Static full-text search', 'SSR and SSG', 'Versioned documentation', 'Host-owned theme and layout', 'Composition slots']),
-    );
+    const names = within(section).getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent);
+    expect(names).toEqual(['Search:', 'Versions:', 'Languages:', 'Theme:', 'Slots:']);
   });
 
   it('does not promote unreleased capabilities or claim MDX', async () => {
     const { container } = await render(HomePage, withRouter);
     expect(container.textContent).toMatch(/Doqs is not MDX/);
-    expect(container.textContent).not.toMatch(/i18n|internationali[sz]ation|translat|1\.0/i);
+    expect(container.textContent).not.toMatch(/1\.0/i);
   });
 
-  it('LAND-04: the documentation preview links to real pages and runs a real component', async () => {
-    const user = userEvent.setup();
+  it('COMP-162: says what it requires and where to start without Analog', async () => {
     await render(HomePage, withRouter);
-    const sidebar = screen.getByRole('navigation', { name: 'Preview: documentation' });
-    expect(within(sidebar).getByRole('link', { name: 'Interactive playgrounds' }).getAttribute('href')).toBe('/docs/guides/interactive-playgrounds');
-    expect(within(sidebar).getByRole('link', { name: 'Interactive playgrounds' }).getAttribute('aria-current')).toBe('page');
-    const toc = screen.getByRole('navigation', { name: 'Preview: on this page' });
-    expect(within(toc).getByRole('link', { name: 'Register' }).getAttribute('href')).toBe('/docs/guides/interactive-playgrounds#register');
-    expect(screen.getByRole('radio', { name: 'fade-up' }).getAttribute('aria-checked')).toBe('true');
-    await user.click(screen.getByRole('radio', { name: 'zoom-in' }));
-    expect(screen.getByTestId('enter-target').textContent).toContain('zoom-in');
-    await user.click(screen.getByRole('tab', { name: 'Markdown' }));
-    expect(within(screen.getByRole('figure')).getByRole('tabpanel').textContent).toContain('::demo[enter-animation]');
+    expect(screen.getByText(/Requires Analog 2\.9 or 3 and Angular 21 or 22/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Not using Analog yet?' }).getAttribute('href')).toBe('/docs/getting-started#not-using-analog-yet');
+    expect(screen.getByRole('link', { name: /Compare with ngDoc, Storybook and Starlight/ }).getAttribute('href')).toBe('/docs/is-doqs-for-you');
   });
 
-  it('COMP-060: switches code examples with accessible tabs and shows the real public API names', async () => {
+  it('COMP-163: the terminal copies its commands and nothing else', async () => {
     const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     await render(HomePage, withRouter);
-    const tabs = screen.getByRole('tablist', { name: 'Setup steps' });
-    const names = within(tabs).getAllByRole('tab').map((tab) => tab.textContent?.trim());
-    expect(names).toEqual(['Shared paths', 'Analog prerender', 'Angular providers', 'API reference', 'Demo registration']);
-    expect(within(tabs).getByRole('tab', { selected: true }).textContent).toContain('Shared paths');
-    const expected = [
-      ['Analog prerender', 'doqPrerenderRoutes'],
-      ['Angular providers', 'defineDoqConfig'],
-      ['Angular providers', 'doqRoutes'],
-      ['Angular providers', 'provideDoq'],
-      ['API reference', 'doq-api check'],
-      ['Demo registration', "'enter-animation'"],
-    ] as const;
-    for (const [tab, api] of expected) {
-      await user.click(within(tabs).getByRole('tab', { name: tab }));
-      expect(screen.getAllByRole('tabpanel').map((panel) => panel.textContent).join(' '), `${tab}: ${api}`).toContain(api);
-    }
-    await user.click(within(tabs).getByRole('tab', { name: 'Shared paths' }));
-    await user.keyboard('{ArrowRight}');
-    expect(document.activeElement?.textContent).toContain('Analog prerender');
+    await user.click(screen.getByRole('button', { name: 'Copy commands' }));
+    expect(writeText).toHaveBeenCalledWith('npm install @doqs/analog\nnpx --no doq init\nnpx --no doq doctor\nnpm run build');
+  });
+
+  it('COMP-164: until the reader reaches the demonstration, a link leads to the same playground', async () => {
+    const { container } = await render(HomePage, withRouter);
+    expect(container.querySelector('doq-playground')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open this playground in the documentation' }).getAttribute('href')).toBe('/docs/guides/interactive-playgrounds');
   });
 
   it('COMP-061: renders Volt primitives and Lumen icons, with decorative icons hidden', async () => {

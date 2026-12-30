@@ -15,6 +15,7 @@
 ### Added
 
 - `index: { collapsedGroups: ['API reference'] }` shows a group as one link with its number of pages, for generated reference pages. New message key `index.groupPages`.
+- `DoqSearchComponent` is exported, for a host that opens the search from a page of its own. Internal tier, like the other building blocks.
 - `doq doctor` warns when `vite.config.*` imports values from `@doqs/analog` (`setup.vite-import`), and fails when Analog 3 is used without its `angular()` or `nitro()` plugin (`setup.analog-plugins`): that build exits 0 and writes no page.
 
 ## 0.17.0

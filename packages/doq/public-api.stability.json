@@ -103,6 +103,7 @@
     "DoqPlaygroundEvent",
     "DoqPlaygroundSegment",
     "DoqRichSegment",
+    "DoqSearchComponent",
     "DoqTab",
     "DoqTabsComponent",
     "DoqVersionSwitcherComponent",
