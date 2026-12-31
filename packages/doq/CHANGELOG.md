@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **On a phone, a link of "On this page" stops at its section.** In a host with `scroll-behavior: smooth` the page went past it by the height of the open list.
+
 ## 0.18.0
 
 ### Fixed

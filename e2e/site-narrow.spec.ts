@@ -95,6 +95,30 @@ for (const width of [320, 390, 640, 768, 1280]) {
   });
 }
 
+test.describe('E2E-175 heading list on a phone', () => {
+  test.use({ viewport: { width: 360, height: 700 } });
+
+  test('a link stops at its section although the open list folds and the page scrolls smoothly', async ({ page }) => {
+    await page.goto(`${apps.site.url}/docs/guides/writing-markdown`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+    const toc = page.getByRole('complementary', { name: 'On this page' });
+    await toc.getByRole('button', { name: 'On this page' }).click();
+    const link = toc.getByRole('link').nth(2);
+    const id = decodeURIComponent((await link.getAttribute('href'))!.split('#')[1]!);
+    // The section crosses the screen while the page travels, so its position counts only when the scroll has ended.
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      window.addEventListener('scrollend', () => (root.dataset['scrollEnded'] = 'true'), { once: true });
+    });
+    await link.click();
+    await expect(page.locator('html')).toHaveAttribute('data-scroll-ended', 'true');
+    const top = await page.locator(`[id="${id}"]`).evaluate((heading) => heading.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThanOrEqual(200);
+  });
+});
+
 test.describe('E2E-251 narrow examples', () => {
   test.use({ viewport: { width: 390, height: 800 } });
 

@@ -412,6 +412,9 @@ export class DoqDocsComponent {
       this.restorePosition = undefined;
       return;
     }
+    // This runs before the template folds the heading list of a phone. Folding it later would move the target while a smooth
+    // scroll is already travelling to its old position.
+    this.hostElement.querySelector('.doq-toc')?.classList.toggle('is-open', this.mobileTocOpen());
     if (target) target.scrollIntoView?.({ block: 'start' });
     else if (focusTarget) view?.scrollTo(0, 0);
     if (target && this.headings().some(heading => heading.id === target.id)) this.headingTracker.pin(this.hostElement.querySelector<HTMLElement>('.doq-root') ?? this.hostElement, target.id);
