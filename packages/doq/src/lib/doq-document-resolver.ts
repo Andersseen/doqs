@@ -89,8 +89,9 @@ function readContentModule(loaded: unknown): { content: string; attributes: DocA
 function contentMapKeys(document: DoqDocument, contentDirectory: string): ReadonlySet<string> {
   const base = `src/content/${contentDirectory}/${document.slug}`;
   const keys = [`${base}.md`, `${base}/index.md`];
-  const slug: unknown = document.attributes.slug;
-  if (typeof slug === 'string' && slug) {
+  const { slug: written } = document.attributes as { slug?: unknown };
+  const slug = written === undefined ? '' : String(written);
+  if (slug) {
     const file = canonicalFilename(document.sourceFilename, contentDirectory);
     const folder = slug.includes('/') ? `src/content/${contentDirectory.split('/')[0]}` : file.slice(0, file.lastIndexOf('/'));
     keys.push(`${folder}/${slug}.md`.replace(/\/{2,}/g, '/'));

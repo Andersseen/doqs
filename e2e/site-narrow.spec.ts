@@ -1,6 +1,7 @@
 import { apps, expect, expectClipboard, test } from './fixtures.ts';
 
 const command = 'pnpm add @doqs/analog @analogjs/content @analogjs/router prismjs';
+const landingCommands = 'npm install @doqs/analog\nnpx --no doq init\nnpx --no doq doctor\nnpm run build';
 // Pull request CI builds the site as a preview (noindex, no canonical); main and local builds are production.
 const isPreview = async (request: import('@playwright/test').APIRequestContext) =>
   (await (await request.get(apps.site.url)).text()).includes('<meta name="robots" content="noindex">');
@@ -14,18 +15,22 @@ for (const width of [320, 390, 640, 768, 1280]) {
     for (const scheme of ['light', 'dark'] as const) {
       test(`the install command is readable, early and copyable (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
-        for (const path of ['/', '/docs/getting-started']) {
+        for (const [path, selector, text, button, copied] of [
+          ['/', 'app-terminal code', 'npm install @doqs/analog', /commands/, landingCommands],
+          ['/docs/getting-started', 'app-copy-command code', command, /install command/, command],
+        ] as const) {
           await page.goto(`${apps.site.url}${path}`);
           await page.waitForLoadState('networkidle');
-          const code = page.locator('app-copy-command code').first();
-          await expect(code).toHaveText(command);
+          const code = page.locator(selector).first();
+          await expect(code).toHaveText(text);
           // Nothing of the command is clipped or hidden behind a scrollbar.
           expect(await code.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
           expect(await page.evaluate(overflow)).toBeLessThanOrEqual(0);
-          const copy = page.getByRole('button', { name: /Copy install command/ }).first();
+          const copy = page.getByRole('button', { name: button }).first();
           await copy.focus();
           await page.keyboard.press('Enter');
-          await expectClipboard(page, command);
+          await expect(copy).toContainText('Copied');
+          await expectClipboard(page, copied);
         }
         const top = (await page.locator('app-install-demo').boundingBox())!.y;
         // Getting started: the first action is within the first screen and a half.
@@ -92,13 +97,6 @@ for (const width of [320, 390, 640, 768, 1280]) {
 
 test.describe('E2E-251 narrow examples', () => {
   test.use({ viewport: { width: 390, height: 800 } });
-
-  test('the landing links the illustration to the working demonstration', async ({ page }) => {
-    await page.goto(apps.site.url);
-    await page.waitForLoadState('networkidle');
-    await page.getByRole('link', { name: 'Try a real component placed from Markdown' }).click();
-    await expect(page).toHaveURL(`${apps.site.url}/examples#component`);
-  });
 
   test('an expanded playground is sized to its content and still closes', async ({ page }) => {
     await page.goto(`${apps.site.url}/docs/guides/interactive-playgrounds`);
@@ -167,7 +165,7 @@ test.describe('E2E-253 social metadata follows the document', () => {
     };
     await page.goto(apps.site.url);
     await page.waitForLoadState('networkidle');
-    await matches(/^Doqs —/, '/');
+    await matches(/^Doqs ·/, '/');
     await page.getByRole('main').getByRole('link', { name: 'Get started' }).first().click();
     await matches(/^Getting started/, '/docs/getting-started');
     await page.locator('.doq-pagination a.next').click();
@@ -177,6 +175,6 @@ test.describe('E2E-253 social metadata follows the document', () => {
     await page.goForward();
     await matches(/^Installation/, '/docs/installation');
     await page.getByRole('link', { name: 'Doqs, home' }).click();
-    await matches(/^Doqs —/, '/');
+    await matches(/^Doqs ·/, '/');
   });
 });

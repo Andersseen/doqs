@@ -91,7 +91,7 @@ Each finding says what was checked, what was found, why it matters, how to fix i
 | Area | Checks |
 | --- | --- |
 | Environment | Node.js version; installed Doqs version and each of its peer ranges against your installed packages |
-| Configuration | `doq.paths.ts`, `contentDirectory`, `basePath`, content folder, frontmatter, titles that are not text, duplicate and invalid slugs, version archives |
+| Configuration | `doq.paths.ts`, `contentDirectory`, `basePath`, content folder, frontmatter (read with the same YAML reader as Analog), values that YAML changes, titles that are not text, missing links and images, duplicate and invalid slugs, version archives |
 | Wiring | Doqs providers and routes, the Markdown renderer, the stylesheet, prerender routes, the highlighter, the deterministic plugin |
 | Search | Only when search is enabled: `pagefind` installed, and an indexing step in `package.json` |
 | Output (`--build`) | Static HTML for every documentation route, that each page contains its document rather than an empty shell or "not found" (`build.documents`), the Pagefind bundle, and that no browser script depends on the Angular JIT compiler it does not contain (`build.aot`) |

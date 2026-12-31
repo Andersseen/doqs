@@ -2,7 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, afterEveryRender, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
-import { canonicalUrl, pageMeta, socialImage } from '../lib/site-config';
+import { canonicalUrl, pageMeta, socialImage, socialImagePath } from '../lib/site-config';
+import { scriptJson, structuredData } from '../lib/structured-data';
 
 declare const __DOQ_SITE_ORIGIN__: string;
 declare const __DOQ_SITE_PREVIEW__: boolean;
@@ -10,7 +11,7 @@ declare const __DOQ_SITE_PREVIEW__: boolean;
 /**
  * Head tags that depend on the page. Ownership:
  * - title and description: this service for the site's own pages (`/`, `/examples`), Doqs for documentation pages;
- * - the social copies of both (`og:*`, `twitter:*`): `syncSocial()`, from whatever the head currently says, so they can
+ * - the social copies of both (`og:*`, `twitter:*`) and the structured data: `syncSocial()`, from whatever the head currently says, so they can
  *   never lag behind either owner. It runs after every render in the browser and just before serialization on the server;
  * - canonical, og:url and the social image: written per navigation, removed for a documentation URL with no document.
  * Preview builds have no origin, so they claim no absolute URL, and carry a `noindex` from the build.
@@ -40,6 +41,28 @@ export class SeoLinks {
     this.property('og:description', description);
     this.name('twitter:title', title);
     this.name('twitter:description', description);
+    if (!this.origin) return;
+    this.property('og:image:alt', title);
+    this.structured(title, description);
+  }
+
+  /** Schema.org data for a page that has a canonical URL. */
+  private structured(title: string, description: string): void {
+    const { head } = this.document;
+    const canonical = head.querySelector('link[rel="canonical"]')?.getAttribute('href');
+    let script = head.querySelector('script[type="application/ld+json"]');
+    if (!canonical) {
+      script?.remove();
+      return;
+    }
+    const path = new URL(canonical).pathname;
+    const json = scriptJson(structuredData(this.origin, path, title, description, canonicalUrl(this.origin, socialImagePath(path))));
+    if (!script) {
+      script = this.document.createElement('script');
+      script.setAttribute('type', 'application/ld+json');
+      head.appendChild(script);
+    }
+    if (script.textContent !== json) script.textContent = json;
   }
 
   private update(url: string, missing: boolean): void {
@@ -63,11 +86,10 @@ export class SeoLinks {
       this.link('canonical', href);
       this.property('og:url', href);
     }
-    const image = canonicalUrl(this.origin, socialImage.path);
+    const image = canonicalUrl(this.origin, socialImagePath(missing ? '/' : path));
     this.property('og:image', image);
     this.property('og:image:width', String(socialImage.width));
     this.property('og:image:height', String(socialImage.height));
-    this.property('og:image:alt', socialImage.alt);
     this.name('twitter:card', 'summary_large_image');
     this.name('twitter:image', image);
   }

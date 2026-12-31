@@ -29,3 +29,16 @@ export interface DoqSequentialBuildsPlugin {
  * Analog versions do not need it. Requires Vite 7 or later.
  */
 export function doqSequentialBuilds(): DoqSequentialBuildsPlugin;
+
+/** Minimal structural type of the plugin returned by `doqContentImages()`. */
+export interface DoqContentImagesPlugin {
+  name: string;
+  configResolved(config: any): void;
+  transform(this: any, code: string, id: string, options?: { ssr?: boolean }): Promise<{ code: string; map: null } | null>;
+}
+
+/**
+ * A Vite plugin that publishes the images stored next to a Markdown file, so `![Diagram](./diagram.png)` works. Without it
+ * a relative image answers 404. A missing image is reported in the build log. Add it next to `analog()`.
+ */
+export function doqContentImages(): DoqContentImagesPlugin;

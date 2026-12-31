@@ -14,7 +14,7 @@ Run this in your Analog application, with your package manager:
 ::demo[install-command]
 
 > [!NOTE]
-> Doqs does not create an Angular project. No Analog application yet? Create one with `npm create analog@latest` first.
+> Doqs does not create an Angular project. No Analog application yet? See [Not using Analog yet?](#not-using-analog-yet)
 
 > [!IMPORTANT]
 > `npm create analog@latest` installs Analog 3, which needs `@doqs/analog` 0.17 or later. Doqs 0.16 and earlier support Analog 2.9 only: with Analog 3 the build succeeds and every page renders as not found.
@@ -44,6 +44,12 @@ Run this in your Analog application, with your package manager:
 :::
 
 `doq init` reports **Scaffold complete** when the files exist and **Integration complete** only when it can see every required connection in your project. They are different things: generated files do not render until the providers, prerender routes and stylesheet are connected.
+
+## Not using Analog yet?
+
+- **New project:** create one with `npm create analog@latest`, then follow the steps above inside it.
+- **Existing Angular CLI application:** Analog publishes a [migration guide](https://analogjs.org/docs/guides/migrating) with a schematic that changes your build to Vite. Do that first, check that your application still works, then add Doqs.
+- **You would rather not use Analog:** Doqs needs it. [Is Doqs for you?](/docs/is-doqs-for-you) names tools that do not.
 
 ## What you get
 

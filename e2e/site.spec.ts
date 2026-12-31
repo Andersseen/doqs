@@ -1,27 +1,69 @@
 import AxeBuilder from '@axe-core/playwright';
 import { apps, expect, test, expectClipboard } from './fixtures.ts';
 
-const installCommand = 'pnpm add @doqs/analog @analogjs/content @analogjs/router prismjs';
+const commands = 'npm install @doqs/analog\nnpx --no doq init\nnpx --no doq doctor\nnpm run build';
 const heroTitle = 'Your documentation, inside your Angular app.';
 const mainNav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Main' });
 
 test.describe('E2E-030 official website: landing', () => {
-  test('SITE-001/015: the hero, the install command and the documentation preview are visible', async ({ page }) => {
+  test('SITE-001/015: the hero, the requirements and the commands are visible', async ({ page }) => {
     await page.goto(apps.site.url);
     await expect(page).toHaveTitle(/^Doqs/);
     await expect(page.getByRole('heading', { level: 1, name: heroTitle })).toBeVisible();
-    await expect(page.getByText(installCommand).first()).toBeVisible();
-    const preview = page.getByRole('figure');
-    await expect(preview.getByRole('link', { name: 'Interactive playgrounds' })).toHaveAttribute(
-      'href',
-      '/docs/guides/interactive-playgrounds',
-    );
-    await expect(preview.getByTestId('enter-target')).toBeVisible();
+    await expect(page.getByText('Requires Analog 2.9 or 3 and Angular 21 or 22.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(page.locator('pre', { hasText: 'doqPaths' }).first()).toBeVisible();
+    for (const command of commands.split('\n'))
+      await expect(page.locator('app-terminal').getByText(command, { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Not using Analog yet?' }).click();
+    await expect(page).toHaveURL(`${apps.site.url}/docs/getting-started#not-using-analog-yet`);
+    await expect(page.getByRole('heading', { name: 'Not using Analog yet?' })).toBeInViewport();
   });
 
-  test('SITE-002/003: the primary call to action opens the guide, the secondary one the examples', async ({ page }) => {
+  test('E2E-161: the playground is real, arrives on approach and moves nothing', async ({ page }) => {
+    const scripts: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'script') scripts.push(request.url());
+    });
+    await page.goto(apps.site.url);
+    await page.waitForLoadState('networkidle');
+    expect(
+      scripts.filter((url) => /live-doqs|doq\.config|pagefind/.test(url)),
+      'the first load has no Doqs in it',
+    ).toEqual([]);
+    const demo = page.locator('app-live-demo');
+    const before = (await demo.boundingBox())!.height;
+    await demo.scrollIntoViewIfNeeded();
+    const playground = demo.getByRole('group', { name: 'Angular Movement enter animation' });
+    await expect(playground).toBeVisible();
+    expect(Math.abs((await demo.boundingBox())!.height - before)).toBeLessThanOrEqual(4);
+    await expect(playground, 'the styles of the documentation reach it').toHaveCSS('border-top-width', '1px');
+    await playground.getByLabel('Preset').selectOption({ label: 'zoom-in' });
+    await expect(playground.getByTestId('movement-target')).toHaveText('zoom-in');
+    await expect(playground.locator('pre').first()).toContainText('moveEnter="zoom-in"');
+  });
+
+  test('E2E-162: the search opens from the landing, finds a page, and gives the focus back', async ({ page }) => {
+    await page.goto(apps.site.url);
+    await page.waitForLoadState('networkidle');
+    const button = page.getByRole('button', { name: 'Try the search' });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('searchbox')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('searchbox').fill('playground');
+    await dialog.getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/docs\//);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('SITE-002/003: the primary call to action opens the guide, the secondary one the documentation', async ({
+    page,
+  }) => {
     await page.goto(apps.site.url);
     await page.waitForLoadState('networkidle');
     await page.getByRole('main').getByRole('link', { name: 'Get started' }).first().click();
@@ -29,35 +71,18 @@ test.describe('E2E-030 official website: landing', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
     await page.goto(apps.site.url);
     await page.waitForLoadState('networkidle');
-    await page.getByRole('link', { name: 'Explore examples' }).click();
-    await expect(page).toHaveURL(`${apps.site.url}/examples`);
-    await expect(page.getByRole('heading', { level: 1, name: 'See Doqs work, then read how.' })).toBeVisible();
+    await page.getByRole('link', { name: 'Read the docs' }).click();
+    await expect(page).toHaveURL(`${apps.site.url}/docs`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Documentation for Angular and Analog apps' }),
+    ).toBeVisible();
   });
 
-  test('the copy button puts the exact install command on the clipboard', async ({ page }) => {
+  test('the terminal puts its commands, and only them, on the clipboard', async ({ page }) => {
     await page.goto(apps.site.url);
-    await page.getByRole('button', { name: /Copy install command/ }).click();
-    await expect(page.locator('app-copy-command').getByRole('status')).toHaveText(/copied/i);
-    await expectClipboard(page, installCommand);
-  });
-
-  test('code tabs switch examples and copy exactly the visible code', async ({ page }) => {
-    await page.goto(apps.site.url);
-    const tabs = page.getByRole('tablist', { name: 'Setup steps' });
-    await expect(tabs.getByRole('tab', { selected: true })).toHaveText('Shared paths');
-    await tabs.getByRole('tab', { name: 'Analog prerender' }).click();
-    const panel = page.getByRole('tabpanel').filter({ hasText: 'doqPrerenderRoutes' });
-    await expect(panel).toBeVisible();
-    await tabs.getByRole('tab', { name: 'Angular providers' }).focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(tabs.getByRole('tab', { name: 'API reference' })).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect(tabs.getByRole('tab', { name: 'Demo registration' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    const demos = page.getByRole('tabpanel').filter({ hasText: "'enter-animation'" });
-    await expect(demos).toBeVisible();
-    await demos.getByRole('button', { name: /Copy/ }).click();
-    await expectClipboard(page, await demos.locator('pre code').innerText());
+    await page.getByRole('button', { name: 'Copy commands' }).click();
+    await expect(page.locator('app-terminal').getByRole('status')).toHaveText(/copied/i);
+    await expectClipboard(page, commands);
   });
 
   test('prerendered HTML already contains the hero, the capabilities and the Volt markup', async ({ request }) => {
@@ -66,7 +91,7 @@ test.describe('E2E-030 official website: landing', () => {
     expect(html).toContain('Angular components inside Markdown');
     expect(html).toContain('<volt-card');
     expect(html).toContain('data-color="ember"');
-    expect(html).toContain('doqPrerenderRoutes');
+    expect(html).toContain('npx --no doq init');
     expect(html).not.toContain('href="/#');
   });
 
@@ -144,7 +169,9 @@ test.describe('E2E-031 official website: navigation', () => {
     expect(await current()).toEqual(['Examples']);
     await mainNav(page).getByRole('link', { name: 'Docs', exact: true }).click();
     await expect(page).toHaveURL(`${apps.site.url}/docs`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Doqs documentation' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Documentation for Angular and Analog apps' }),
+    ).toBeVisible();
     expect(await current()).toEqual(['Docs']);
     await page.goBack();
     await expect(page).toHaveURL(`${apps.site.url}/examples`);
@@ -268,9 +295,9 @@ test.describe('E2E-032 official website: examples', () => {
   test('SITE-026: every site page has its own title, description and social text', async ({ request }) => {
     const home = await (await request.get(apps.site.url)).text();
     const examples = await (await request.get(`${apps.site.url}/examples`)).text();
-    expect(home).toMatch(/<title>Doqs — Documentation that lives in your Angular app<\/title>/);
-    expect(examples).toMatch(/<title>Examples — Doqs<\/title>/);
-    expect(examples).toContain('property="og:title" content="Examples — Doqs"');
+    expect(home).toMatch(/<title>Doqs · Documentation that lives in your Angular app<\/title>/);
+    expect(examples).toMatch(/<title>Examples · Doqs<\/title>/);
+    expect(examples).toContain('property="og:title" content="Examples · Doqs"');
     expect(examples).toMatch(/<meta name="description" content="Live Doqs examples/);
     expect(examples.match(/<link rel="canonical"/g)?.length ?? 0).toBeLessThanOrEqual(1);
   });

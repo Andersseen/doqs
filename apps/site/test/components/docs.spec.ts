@@ -80,6 +80,29 @@ describe('COMP-101 per-route canonical metadata', () => {
   });
 });
 
+describe('COMP-165 what a shared link and a search engine read', () => {
+  const meta = (key: string) => document.head.querySelector(`meta[property="${key}"]`)?.getAttribute('content');
+  const data = () => [...document.head.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent ?? ''));
+
+  it('gives each page its own image and structured data, and the home page the general ones', async () => {
+    await render(App, { providers: [provideRouter(routes)], routes });
+    const seo = TestBed.inject(SeoLinks);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/docs/guides/setup');
+    document.title = 'Setup </script> · Doqs';
+    seo.syncSocial();
+    expect(meta('og:image')).toBe('https://docs.example.test/og/docs/guides/setup.png');
+    expect(data()).toHaveLength(1);
+    expect(data()[0]['@graph'][0]).toMatchObject({ '@type': 'TechArticle', headline: 'Setup </script>', url: 'https://docs.example.test/docs/guides/setup', image: meta('og:image') });
+    expect(document.head.querySelector('script[type="application/ld+json"]')!.textContent).not.toContain('</script>');
+    await router.navigateByUrl('/');
+    seo.syncSocial();
+    expect(meta('og:image')).toBe('https://docs.example.test/og.png');
+    expect(data()).toHaveLength(1);
+    expect(data()[0]['@graph'].map((item: { '@type': string }) => item['@type'])).toEqual(['WebSite', 'SoftwareSourceCode']);
+  });
+});
+
 describe('COMP-102 the consumer-owned install demo', () => {
   it('switches the package manager with accessible controls and updates the command', async () => {
     const user = userEvent.setup();

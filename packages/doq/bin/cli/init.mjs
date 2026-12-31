@@ -173,14 +173,14 @@ prerender: { routes: async () => [${rootRoute}...doqPrerenderRoutes(doqPaths)] }
       id: 'deterministic-markdown',
       required: false,
       done: /doqDeterministicMarkdown/.test(vite),
-      title: 'Render Markdown deterministically (recommended)',
+      title: 'Render Markdown deterministically and publish its images (recommended)',
       detail:
-        'Contains an upstream race in Analog that can give duplicate headings different ids between builds. Add it next to analog(); the project must render Markdown through @analogjs/platform.',
+        'Contains an upstream race in Analog that can give duplicate headings different ids between builds. Add it next to analog(); the project must render Markdown through @analogjs/platform. doqContentImages() publishes the images you keep next to a page.',
       snippet: {
         file: viteConfig?.path ?? 'vite.config.ts',
-        code: `import { doqDeterministicMarkdown } from '@doqs/analog/vite';
+        code: `import { doqContentImages, doqDeterministicMarkdown } from '@doqs/analog/vite';
 
-// plugins: [analog({ ... }), doqDeterministicMarkdown()]`,
+// plugins: [analog({ ... }), doqDeterministicMarkdown(), doqContentImages()]`,
       },
     },
     // Only for the Analog versions that need it: later ones wait for both builds themselves.

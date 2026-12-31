@@ -116,6 +116,7 @@ try {
     async () => {
       assert.deepEqual(manifest.exports['./content'], { types: './bin/content.d.mts', default: './bin/content.mjs' });
       for (const file of [
+        'bin/content-images.mjs',
         'bin/content.mjs',
         'bin/content.d.mts',
         'bin/cli/content.mjs',
@@ -160,6 +161,7 @@ try {
         'bin/doq.mjs',
         'bin/cli/args.mjs',
         'bin/cli/doctor.mjs',
+        'bin/cli/frontmatter.mjs',
         'bin/cli/init.mjs',
         'bin/cli/node-support.mjs',
         'bin/cli/project.mjs',

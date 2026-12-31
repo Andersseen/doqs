@@ -34,6 +34,20 @@ function doqText(value: unknown): string {
   return '';
 }
 
+/** A `slug` as text; YAML reads `slug: 2026` as a number. Anything that is neither text nor a number is a mistake. */
+function doqSlug(value: unknown, file: string): string {
+  if (value !== null && typeof value !== 'string' && typeof value !== 'number') throw new Error(`Doq: "slug" must be text in ${file}. Write it in quotes, for example slug: "2026-03-01".`);
+  const slug = String(value ?? '').trim();
+  if (!slug) throw new Error(`Doq: invalid empty slug in ${file}. Give "slug" a value, or remove the line to use the file name.`);
+  return slug.replace(/^\/+|\/+$/g, '');
+}
+
+/** `order` as a number, also when it is written in quotes; 100 when there is none. */
+function doqOrder(value: unknown): number {
+  const order = typeof value === 'string' && value.trim() ? Number(value) : value;
+  return typeof order === 'number' && Number.isFinite(order) ? order : 100;
+}
+
 /** Frontmatter keys Doqs shows as text. */
 const TEXT_KEYS = ['title', 'description', 'group'] as const;
 
@@ -61,12 +75,8 @@ export function normalizeDoqDocument(
   // One spelling for accents: macOS and some editors store them decomposed, and a URL must not depend on that.
   const sourceSlug = filename.slice(rootIndex + root.length, -3).replace(/\/index$/, '').normalize('NFC');
   if (!sourceSlug || sourceSlug.split('/').some(part => !part || part === '.' || part === '..')) return null;
-  const explicitSlug = file.attributes.slug;
-  if (explicitSlug !== undefined && (typeof explicitSlug !== 'string' || !explicitSlug.trim())) {
-    throw new Error(`Doq: invalid empty slug in ${filename}`);
-  }
-  const rawSlug = explicitSlug?.trim().replace(/^\/+|\/+$/g, '').normalize('NFC');
-  const slug = rawSlug || sourceSlug;
+  const explicitSlug: unknown = file.attributes.slug;
+  const slug = (explicitSlug !== undefined && doqSlug(explicitSlug, filename).normalize('NFC')) || sourceSlug;
   if (slug.split('/').some(part => !/^[\p{L}\p{N}_~-]+$/u.test(part))) {
     throw new Error(`Doq: invalid slug "${slug}" in ${filename}; use non-empty path segments containing letters, numbers, "_", "-", or "~".`);
   }
@@ -84,7 +94,7 @@ export function normalizeDoqDocument(
     title,
     description,
     group: group || sourceSlug.split('/').slice(0, -1).join(' / ') || 'Guide',
-    order: Number.isFinite(file.attributes.order) ? file.attributes.order! : 100,
+    order: doqOrder(file.attributes.order),
     headings: file.toc ?? [],
     attributes: { ...file.attributes, title, description: description || undefined, group: group || undefined },
   };
@@ -110,28 +120,35 @@ function prerenderSource(file: { name: string; relativePath?: string; path?: str
 
 interface NodeFs { readdirSync(path: string): string[]; readFileSync(path: string, encoding: 'utf8'): string }
 
+const NAMELESS = 'a file in ';
+
 /**
- * Analog 2 hands over an empty `name` for a file name with more than one dot (`v1.2.md`), so the file is looked up on disk
+ * Analog hands over an empty `name` for a file name with more than one dot (`v1.2.md`), so the file is looked up on disk
  * by its content. Only runs while a build is failing; without file access the document title identifies the page instead.
  */
 function namelessSource(file: { relativePath?: string; path?: string; content?: string; attributes?: { slug?: unknown; title?: unknown } }): string {
   const directory = [file.path, file.relativePath].filter(Boolean).join('/');
   try {
     const node = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process;
-    const fs = node?.getBuiltinModule?.('node:fs') as NodeFs | undefined;
+    const fs = node?.getBuiltinModule?.('fs') as NodeFs | undefined;
     const found = fs?.readdirSync(directory).find(name => /\..*\.|^\./.test(name) && fs.readFileSync(`${directory}/${name}`, 'utf8') === file.content);
     if (found) return `${directory}/${found}`;
   } catch { /* The directory is not relative to the working directory, or it cannot be read. */ }
   const title = doqText(file.attributes?.title);
-  return `a file in ${directory || 'the content directory'}${title ? ` titled "${title}"` : ''}`;
+  return `${NAMELESS}${directory || 'the content directory'}${title ? ` titled "${title}"` : ''}`;
 }
 
-/** Build the static URL for one file supplied by Analog's recursive content prerender route. */
+/**
+ * Build the static URL for one file supplied by Analog's recursive content prerender route. A file that is not Markdown, such
+ * as an image next to its page, has none: the result is empty and Analog skips it.
+ */
 export function doqPrerenderRoute(
   file: { name: string; relativePath?: string; attributes?: { slug?: unknown } },
   basePath = '/docs',
   reservedSegment?: string,
 ): string {
+  const { extension } = file as { extension?: string };
+  if (extension && extension !== 'md') return '';
   const customSlug = file.attributes?.slug;
   const invalidKey = invalidDoqTextKey(file.attributes);
   if (invalidKey) {
@@ -139,14 +156,14 @@ export function doqPrerenderRoute(
   }
   let slug: string;
   if (customSlug !== undefined) {
-    if (typeof customSlug !== 'string' || !customSlug.trim()) throw new Error(`Doq: invalid empty slug in prerender entry "${file.name}".`);
-    slug = customSlug.trim().replace(/^\/+|\/+$/g, '');
+    slug = doqSlug(customSlug, prerenderSource(file));
   } else {
     if (!file.name) {
       const source = namelessSource(file);
-      // Other files in a content folder (`.DS_Store`, `diagram.v2.png`) were never pages; below the root they stay ignored.
       const page = source.endsWith('.md') || !!doqText((file.attributes as { title?: unknown } | undefined)?.title);
-      if (page || !file.relativePath) throw new Error(`Doq: the name of ${source} cannot become a URL. Remove the extra dots ("v1.2.md" → "v1-2.md") or set "slug:" in its frontmatter.`);
+      // Other files in a content folder (`.DS_Store`, `diagram.v2.png`) are not pages.
+      if (!page && (file.relativePath || !source.startsWith(NAMELESS))) return '';
+      throw new Error(`Doq: the name of ${source} cannot become a URL. Remove the extra dots ("v1.2.md" → "v1-2.md") or set "slug:" in its frontmatter.`);
     }
     slug = [file.relativePath, file.name].filter(Boolean).join('/').replace(/\/index$/, '');
   }

@@ -1,20 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
 
 ### Fixed
 
 - **File names and slugs with accents or other alphabets open their page.** `instalación.md` and `slug: guía-rápida` appeared in the menu and said "Documentation page not found". Both ways of storing an accent (composed, and decomposed as on macOS) now give the same URL. A page in a subfolder with its own `slug` was not found either.
 - **The Vite configuration no longer depends on the order of its imports.** With Analog 3, importing `doqPrerenderRoutes` from `@doqs/analog` before Angular's plugin stopped the build with "The injectable 'PlatformLocation' needs to be compiled using the JIT compiler". `doq init` and the documentation now import it from `@doqs/analog/config`, which works in any order. The export of the main entry stays.
 - **An archived version without Markdown stops the build** and names the version and its folder. Before, every page of the documentation was empty and the build exited 0.
+- **An error in the frontmatter names the file and the line.** `title: Guide: first steps` and `title: @doqs/analog` stopped the build with a YAML error that named neither. The message now shows the line with the quotes it needs, and `doq doctor` reads the pages with the same YAML reader as Analog, so it finds them too.
+- **`title: 1.10` no longer turns into "1.1" in silence.** The build and `doq doctor` warn when YAML changes a value, with the line to write instead.
+- **`order: "1"` counts as 1**, and `slug: 2026` is accepted. A slug that is a date or a list is no longer called empty.
+- **Only Markdown files create pages.** An image in the content folder produced an empty page such as `/docs/diagram`.
+- **Relative links work without `.md`.** `[Setup](./setup)` did nothing; it now opens the page, and a page that does not exist is reported like any broken link.
+- **The mobile menu scrolls.** The drawer grew as tall as its content instead of the screen, so the links below the fold could not be reached in documentation with many pages.
+- **A wide image fits the page.** In an application without a CSS reset it made the whole page scroll sideways on a phone.
+- **Source maps of a browser build no longer contain the text `node:fs`.** The code that reads files while prerendering never reached the JavaScript, but its source did reach the map, and a check that looks for Node modules in the output reported it.
 
 ### Changed
 
 - **The documentation index lists the pages under a heading per `group`**, in the order of the sidebar, instead of one flat list. Documentation with a single group looks as before. The title of a card stays at the top whatever the length of its neighbours. Slots and `presentation` work the same. The group name is no longer repeated in each card when there are several groups.
+- **Page names in the sidebar keep their own capitals** and are 14 px instead of 10.9 px; only groups are in capitals. Names such as `buildContent` were hard to read. A host that restyled `.doq-nav-group` finds the text styles on its `summary` now.
 
 ### Added
 
+- `doqContentImages()` in `@doqs/analog/vite` publishes the images stored next to a page, so `![Diagram](./diagram.png)` works. `doq init` prints it and `doq doctor` points at it when a page needs it.
 - `index: { collapsedGroups: ['API reference'] }` shows a group as one link with its number of pages, for generated reference pages. New message key `index.groupPages`.
+- `DoqSearchComponent` is exported, for a host that opens the search from a page of its own. Internal tier, like the other building blocks.
 - `doq doctor` warns when `vite.config.*` imports values from `@doqs/analog` (`setup.vite-import`), and fails when Analog 3 is used without its `angular()` or `nitro()` plugin (`setup.analog-plugins`): that build exits 0 and writes no page.
 
 ## 0.17.0

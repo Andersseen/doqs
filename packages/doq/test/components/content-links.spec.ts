@@ -31,6 +31,19 @@ describe('COMP-151 links between Markdown files', () => {
     expect(reported(warn)).toEqual([]);
   });
 
+  it('work without the extension: a file, a folder, a public slug and the index', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const body = '<p><a href="./theming#colors">file</a> <a href="../reference">folder</a> <a href="../start/custom">slug</a> <a href="../">index</a> <a href="./gone">gone</a> <a href="./report.pdf">pdf</a></p>';
+    await renderDocs({ docs: [page('guides/a', body), ...docs.slice(2)], url: '/docs/guides/a' });
+    expect(await link('file')).toBe('/docs/guides/theming#colors');
+    expect(await link('folder')).toBe('/docs/reference');
+    expect(await link('slug')).toBe('/docs/start/custom');
+    expect(await link('index')).toBe('/docs');
+    expect(await link('gone')).toBe('./gone');
+    expect(await link('pdf')).toBe('./report.pdf');
+    expect(reported(warn)).toEqual(['Doq: broken link to "./gone" in src/content/docs/guides/a.md: no such document.']);
+  });
+
   it('work from a page with its own slug and in documentation mounted at the root', async () => {
     const body = '<p><a href="./theming.md">sibling</a></p>';
     await renderDocs({ docs: [page('guides/moved', body, { attributes: { slug: 'elsewhere' } }), page('guides/theming')], url: '/elsewhere', config: { basePath: '/' } });

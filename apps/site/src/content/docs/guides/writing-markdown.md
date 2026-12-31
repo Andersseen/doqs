@@ -29,7 +29,16 @@ demo: product-button
 | `slug` | the file path | Replaces the whole path below the mount path |
 | `demo` | none | A registered component appended to this document |
 
-YAML reads `title: 2026` as a number and `title: 2026-03-01` as a date; Doqs shows both as you wrote them. A list or an object in `title`, `description` or `group` stops the build with an error that names the file.
+YAML gives a meaning to some characters, so put a value in quotes when it contains `: ` or starts with `@`, `[`, `{`, `*`, `&` or `#`:
+
+```yaml
+title: "Guide: first steps"
+description: "@doqs/analog in five minutes"
+```
+
+Without them the build stops, names the file and the line, and shows the line as it should be.
+
+YAML reads `title: 2026` as a number and `title: 2026-03-01` as a date; Doqs shows both as you wrote them. A number that YAML changes cannot be recovered: `title: 1.10` becomes `1.1`. The build log and `pnpm exec doq doctor` warn about it; write `title: "1.10"`. A list or an object in `title`, `description` or `group` stops the build with an error that names the file.
 
 ## Routes
 
@@ -43,11 +52,23 @@ Use one `##` per section; the page's `<h1>` comes from `title`. The table of con
 
 ## Links
 
-Link to another document with its public URL, `[Installation](/docs/installation)`, or with the relative path of its Markdown file, `[Installation](../installation.md#packages)`. The second form also works on GitHub and in editors: Doqs replaces it with the public URL, including a custom `slug` and `index.md` folders.
+Link to another document with its public URL, `[Installation](/docs/installation)`, or with the relative path of its Markdown file, `[Installation](../installation.md#packages)`. The second form also works on GitHub and in editors: Doqs replaces it with the public URL, including a custom `slug` and `index.md` folders. From Doqs 0.18, the extension is optional: `[Installation](../installation)` opens the same page.
 
-A relative link stays in the version and language of its page. When the target is not translated, it opens the default language if `fallback` is `'default-locale'`. If the file does not exist, the build log says `Doq: broken link to …` with the file that contains it, and `pnpm exec doq doctor` lists it; the build does not stop.
+A relative link stays in the version and language of its page. When the target is not translated, it opens the default language if `fallback` is `'default-locale'`. If the page does not exist, the build log says `Doq: broken link to …` with the file that contains the link, and `pnpm exec doq doctor` lists it; the build does not stop.
 
-Absolute paths and URLs are left as written.
+Absolute paths, URLs and links to other kinds of file, such as a PDF, are left as written.
+
+## Images
+
+Keep an image next to its page and link it with a relative path:
+
+```md
+![How a request travels](./request.png)
+```
+
+This needs Doqs 0.18 or later and one line in `vite.config.ts`, which `doq init` prints: `doqContentImages()` from `@doqs/analog/vite`. The build copies the image to its assets with a hash in the name, so it can be cached for good. If the image does not exist, the build log and `pnpm exec doq doctor` say so and the build does not stop.
+
+An image in `public/` works too, without the plugin: link it from the root, `![Logo](/logo.png)`. Only Markdown files create pages; anything else in the content folder has no URL of its own.
 
 ## Code
 

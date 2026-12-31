@@ -20,6 +20,8 @@ import { normalizeDoqPaths } from '@doqs/analog/config';
 import { parseDoqContent, parseDoqDocument } from './doq-rich-content';
 import { localizeCallouts } from './doq-callouts';
 import { codeBlockNames } from './doq-code-names';
+import { DoqHeadingTracker } from './doq-heading-tracker';
+import { DoqScrollableRegions } from './doq-scrollable-regions';
 import { DoqTabsComponent } from './doq-tabs.component';
 import { DoqResolvedDocument } from './doq-document-resolver';
 
@@ -117,11 +119,6 @@ export class DoqDocsComponent {
   readonly catalog = injectDoqCatalog(this.config);
   readonly versioned = !!normalizeDoqPaths(this.config).versioning;
   readonly activeHeading = signal('');
-  /** The heading the reader explicitly followed by fragment; stays lit while it is still on screen. */
-  private pinnedHeading?: string;
-  /** True while the scroll that brought the pinned heading into view is still running (CSS `scroll-behavior: smooth`). */
-  private pinSettling = false;
-  private pinSettleCleanup?: () => void;
   readonly mobileNavigationOpen = signal(false);
   /** Narrow screens only: the heading list starts folded there. Wider ones always show it (CSS). */
   readonly mobileTocOpen = signal(false);
@@ -187,6 +184,8 @@ export class DoqDocsComponent {
   readonly localeLinks = computed(() => this.i18n.i18n ? doqLocaleLinks(this.i18n.i18n, this.catalog.locale.id, this.catalog.version, this.ownSlug(), this.localeCatalogs) : []);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly documentRef = inject(DOCUMENT);
+  private readonly headingTracker = new DoqHeadingTracker(this.documentRef, this.activeHeading);
+  private readonly scrollableRegions = new DoqScrollableRegions(this.documentRef, key => this.i18n.t(key));
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly metadata = inject(DoqPageMetadata);
   private readonly claimMetadata = this.metadata.claim(inject(DestroyRef));
@@ -205,7 +204,7 @@ export class DoqDocsComponent {
     const onPopstate = () => { this.traversing = true; };
     view.addEventListener('scroll', onScroll, { passive: true });
     view.addEventListener('popstate', onPopstate);
-    inject(DestroyRef).onDestroy(() => { this.endPinSettling(); view.removeEventListener('scroll', onScroll); view.removeEventListener('popstate', onPopstate); });
+    inject(DestroyRef).onDestroy(() => { this.headingTracker.endSettling(); view.removeEventListener('scroll', onScroll); view.removeEventListener('popstate', onPopstate); });
   })();
   readonly navigation = computed(() => this.documents.map(document => ({ ...document, href: this.localize(document.routePath) })));
   readonly navigationTree = computed(() => {
@@ -287,11 +286,9 @@ export class DoqDocsComponent {
   });
   private readonly enhancementEffect = effect(onCleanup => {
     const doc = this.document();
-    this.activeHeading.set('');
-    this.pinnedHeading = undefined;
-    this.endPinSettling();
+    this.headingTracker.reset();
     this.rendered.set(false);
-    onCleanup(() => this.disconnectHeadingObserver());
+    onCleanup(() => this.stopFollowingDocument());
     if (!doc || !isPlatformBrowser(this.platformId)) return;
     const observer = new MutationObserver(() => {
       if (this.enhanceRenderedDocument()) { observer.disconnect(); this.rendered.set(true); }
@@ -417,15 +414,7 @@ export class DoqDocsComponent {
     }
     if (target) target.scrollIntoView?.({ block: 'start' });
     else if (focusTarget) view?.scrollTo(0, 0);
-    // Following a fragment (TOC link, search result, deep link) must highlight that heading at once, and
-    // keep it highlighted while it is still on screen: the last section of a short page can never be
-    // scrolled to the top, so without the pin the reader would land on a section the TOC does not name.
-    if (target && this.headings().some(heading => heading.id === target.id)) {
-      this.activeHeading.set(target.id);
-      this.pinnedHeading = target.id;
-      this.beginPinSettling();
-      this.revealActiveTocLink(this.hostElement.querySelector<HTMLElement>('.doq-root') ?? this.hostElement, target.id);
-    }
+    if (target && this.headings().some(heading => heading.id === target.id)) this.headingTracker.pin(this.hostElement.querySelector<HTMLElement>('.doq-root') ?? this.hostElement, target.id);
     if (!focusTarget) return;
     const focusable = target ?? this.hostElement.querySelector<HTMLElement>('.doq-doc-header h1');
     if (!focusable) return;
@@ -465,168 +454,14 @@ export class DoqDocsComponent {
     }
     const headings = this.headings();
     const nodes = headings.map(heading => this.documentRef.getElementById(heading.id)).filter((node): node is HTMLElement => !!node && !!node.closest('.doq-markdown') && markdown.contains(node));
-    // The enhancement may run from both the mutation observer and the timer; replacing the
-    // previous observer and resize listener keeps a single active set per rendered document.
-    this.disconnectHeadingObserver();
-    this.syncScrollableTables(markdown);
-    this.syncScrollableCode(markdown, names);
-    this.syncScrollableToc(root);
-    if (!('IntersectionObserver' in globalThis) || !nodes.length) return true;
-    const observeHeadings = () => {
-      this.enhancementObserver?.disconnect();
-      const viewportHeight = this.documentRef.defaultView?.innerHeight ?? 0;
-      this.enhancementObserver = new IntersectionObserver(entries => {
-        const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible?.target instanceof HTMLElement) {
-          if (this.pinnedHeading && (this.pinSettling || this.pinnedStillVisible())) return;
-          this.pinnedHeading = undefined;
-          this.activeHeading.set(visible.target.id);
-          this.revealActiveTocLink(root, visible.target.id);
-        }
-      }, { rootMargin: `0px 0px -${Math.round(viewportHeight * 0.7)}px 0px` });
-      nodes.forEach(node => this.enhancementObserver!.observe(node));
-    };
-    observeHeadings();
-    this.headingResizeHandler = observeHeadings;
-    this.documentRef.defaultView?.addEventListener('resize', observeHeadings, { passive: true });
+    // The enhancement may run from both the mutation observer and the timer; each call replaces what the previous one observed.
+    this.scrollableRegions.observe(root, markdown, names);
+    this.headingTracker.observe(root, nodes);
     return true;
   }
-  /**
-   * A TOC taller than the viewport scrolls inside its own sticky rail. It only becomes a tab stop when
-   * it actually overflows, so a short TOC does not add a pointless stop, and keyboard scrolling of the
-   * rail never moves the article.
-   */
-  private syncScrollableToc(root: HTMLElement): void {
-    const sync = () => {
-      const toc = root.querySelector<HTMLElement>('.doq-toc');
-      if (!toc) return;
-      if (toc.scrollHeight > toc.clientHeight + 1) {
-        if (toc.hasAttribute('tabindex')) return;
-        toc.setAttribute('tabindex', '0');
-        toc.dataset['doqScrollable'] = 'true';
-      } else if (toc.dataset['doqScrollable']) {
-        toc.removeAttribute('tabindex');
-        toc.removeAttribute('data-doq-scrollable');
-      }
-    };
-    sync();
-    if (this.tocResizeHandler) this.documentRef.defaultView?.removeEventListener('resize', this.tocResizeHandler);
-    this.tocResizeHandler = sync;
-    this.documentRef.defaultView?.addEventListener('resize', sync, { passive: true });
-  }
-  /**
-   * With smooth scrolling the followed heading is still off screen while the page travels towards it, and the
-   * scroll-spy would read that as "the pinned heading left" and release the pin. The pin is therefore held until the
-   * scroll ends (`scrollend`, with a timer for engines that do not send it), and only then is its visibility checked.
-   */
-  private beginPinSettling(): void {
-    this.endPinSettling();
-    const view = this.documentRef.defaultView;
-    if (!view) return;
-    this.pinSettling = true;
-    const done = () => this.endPinSettling();
-    const timer = setTimeout(done, 1500);
-    view.addEventListener('scrollend', done, { once: true });
-    this.pinSettleCleanup = () => { clearTimeout(timer); view.removeEventListener('scrollend', done); };
-  }
-  private endPinSettling(): void {
-    this.pinSettling = false;
-    this.pinSettleCleanup?.();
-    this.pinSettleCleanup = undefined;
-  }
-  /** True while the heading the reader followed is still on screen, so the scroll-spy must not override it. */
-  private pinnedStillVisible(): boolean {
-    if (!this.pinnedHeading) return false;
-    const node = this.documentRef.getElementById(this.pinnedHeading);
-    if (!node) return false;
-    const box = node.getBoundingClientRect();
-    const viewport = this.documentRef.defaultView?.innerHeight ?? 0;
-    return box.top < viewport && box.bottom > 0;
-  }
-  /** Keep the active link inside the rail's own scrollport, without moving the article or stealing focus. */
-  private revealActiveTocLink(root: HTMLElement, id: string): void {
-    const toc = root.querySelector<HTMLElement>('.doq-toc');
-    if (!toc) return;
-    // Matched by decoded hash rather than by a CSS selector: an id can contain characters a selector
-    // would need escaping for, and `CSS.escape` is not present in every environment (jsdom lacks it).
-    const link = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a')).find(anchor => {
-      const raw = anchor.hash.slice(1);
-      try {
-        return decodeURIComponent(raw) === id;
-      } catch {
-        return raw === id;
-      }
-    });
-    if (!link || toc.scrollHeight <= toc.clientHeight + 1) return;
-    const top = link.offsetTop - toc.clientHeight / 2 + link.clientHeight / 2;
-    toc.scrollTo?.({ top: Math.max(0, top), behavior: 'auto' });
-  }
-  /** A table wider than the column scrolls on its own (CSS), so it must be reachable by keyboard and have a name. */
-  private syncScrollableTables(markdown: HTMLElement): void {
-    const sync = () => {
-      for (const table of Array.from(markdown.querySelectorAll<HTMLElement>('.doq-markdown table'))) {
-        if (table.scrollWidth > table.clientWidth) {
-          if (table.hasAttribute('tabindex')) continue;
-          let heading = table.previousElementSibling;
-          while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
-          table.setAttribute('tabindex', '0');
-          table.dataset['doqScrollable'] = 'true';
-          if (!table.hasAttribute('aria-label')) {
-            const name = heading?.textContent?.trim();
-            table.setAttribute('aria-label', name ? `${name} table` : this.i18n.t('table.scrollableLabel'));
-          }
-        } else if (table.dataset['doqScrollable']) {
-          table.removeAttribute('tabindex');
-          table.removeAttribute('data-doq-scrollable');
-        }
-      }
-    };
-    sync();
-    if (this.tableResizeHandler) this.documentRef.defaultView?.removeEventListener('resize', this.tableResizeHandler);
-    this.tableResizeHandler = sync;
-    this.documentRef.defaultView?.addEventListener('resize', sync, { passive: true });
-  }
-  /**
-   * A code block wider than the column scrolls sideways, so it must be reachable by keyboard and have a name. Blocks in an
-   * inactive tab have no width yet; choosing the tab changes their size, which is what the observer reports.
-   */
-  private syncScrollableCode(markdown: HTMLElement, names: ReadonlyMap<Element, string>): void {
-    this.codeObserver?.disconnect();
-    const sync = (pre: HTMLElement) => {
-      if (pre.scrollWidth > pre.clientWidth && pre.clientWidth > 0) {
-        if (pre.hasAttribute('tabindex')) return;
-        const name = names.get(pre);
-        pre.setAttribute('tabindex', '0');
-        pre.setAttribute('role', 'group');
-        pre.setAttribute('aria-label', name ? `${this.i18n.t('code.blockLabel')}: ${name}` : this.i18n.t('code.blockLabel'));
-        pre.dataset['doqScrollable'] = 'true';
-      } else if (pre.dataset['doqScrollable']) {
-        for (const attribute of ['tabindex', 'role', 'aria-label', 'data-doq-scrollable']) pre.removeAttribute(attribute);
-      }
-    };
-    const blocks = Array.from(markdown.querySelectorAll<HTMLElement>('.doq-markdown pre'));
-    blocks.forEach(sync);
-    if (!('ResizeObserver' in globalThis)) return;
-    this.codeObserver = new ResizeObserver(entries => entries.forEach(entry => sync(entry.target as HTMLElement)));
-    for (const pre of blocks) this.codeObserver.observe(pre);
-  }
-  private codeObserver?: ResizeObserver;
-  private tableResizeHandler?: () => void;
-  private tocResizeHandler?: () => void;
-  private enhancementObserver?: IntersectionObserver;
-  private headingResizeHandler?: () => void;
-  private disconnectHeadingObserver(): void {
-    this.enhancementObserver?.disconnect();
-    this.enhancementObserver = undefined;
-    this.codeObserver?.disconnect();
-    this.codeObserver = undefined;
-    const view = this.documentRef.defaultView;
-    if (this.tableResizeHandler) view?.removeEventListener('resize', this.tableResizeHandler);
-    this.tableResizeHandler = undefined;
-    if (this.headingResizeHandler) view?.removeEventListener('resize', this.headingResizeHandler);
-    this.headingResizeHandler = undefined;
-    if (this.tocResizeHandler) view?.removeEventListener('resize', this.tocResizeHandler);
-    this.tocResizeHandler = undefined;
+  private stopFollowingDocument(): void {
+    this.headingTracker.disconnect();
+    this.scrollableRegions.disconnect();
   }
   private adjacent(offset: number) { const items = this.navigation(); const i = items.findIndex(item => item.slug === this.routeSlug()); return items[i + offset]; }
 }

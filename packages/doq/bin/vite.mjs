@@ -8,6 +8,8 @@
 // prerendered HTML, the table of contents and the search anchors then disagree between builds.
 // See docs/repro/heading-id-concurrency.mjs and docs/specs/0010-production-hardening.
 
+export { doqContentImages } from './content-images.mjs';
+
 /** @typedef {{ name?: string, load?: unknown }} PluginLike */
 
 const CONTENT_FILE_PLUGIN = 'analogjs-content-file';

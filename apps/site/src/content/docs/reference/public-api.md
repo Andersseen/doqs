@@ -36,7 +36,7 @@ Every export of the browser entries is classified in `packages/doq/public-api.st
 
 ### Internal exports
 
-`DEFAULT_DOQ_SEARCH_BUNDLE_PATH`, `DEFAULT_DOQ_VERSION_SEGMENT`, `DOQ_CALLOUT_TYPES`, `DOQ_DEFAULT_PREVIEW_SIZES`, `DOQ_INLINE_DEMO_PATTERN`, `DOQ_INLINE_PLAYGROUND_PATTERN`, `DOQ_PLAYGROUND_EVENT_LIMIT`, `DOQ_VERSION_FILTER`, `DoqCalloutType`, `DoqContentSegment`, `DoqDocsComponent`, `DoqDocumentSegment`, `DoqIndexComponent`, `DoqParsedInput`, `DoqPlaygroundComponent`, `DoqPlaygroundEvent`, `DoqPlaygroundSegment`, `DoqRichSegment`, `DoqTab`, `DoqTabsComponent`, `DoqVersionSwitcherComponent`, `PagefindFragment`, `appendDoqEvent`, `assertDoqSlugNotReserved`, `createLatestGate`, `doqCanonicalUrl`, `doqPrerenderRoute`, `doqVersionLinks`, `excerptSegments`, `formatDoqEventPayload`, `getDoqVersions`, `initialDoqValues`, `joinDoqPath`, `mapPagefindFragment`, `normalizeContentDirectory`, `normalizeDoqDocument`, `normalizeDoqSearchConfig`, `normalizeDoqVersioning`, `normalizeSearchResultUrl`, `parseDoqContent`, `parseDoqControlText`, `parseDoqDocument`, `sortDoqDocuments`, `splitDoqInlineDemos`, `validateDoqPlaygrounds`.
+`DEFAULT_DOQ_SEARCH_BUNDLE_PATH`, `DEFAULT_DOQ_VERSION_SEGMENT`, `DOQ_CALLOUT_TYPES`, `DOQ_DEFAULT_PREVIEW_SIZES`, `DOQ_INLINE_DEMO_PATTERN`, `DOQ_INLINE_PLAYGROUND_PATTERN`, `DOQ_PLAYGROUND_EVENT_LIMIT`, `DOQ_VERSION_FILTER`, `DoqCalloutType`, `DoqContentSegment`, `DoqDocsComponent`, `DoqDocumentSegment`, `DoqIndexComponent`, `DoqParsedInput`, `DoqPlaygroundComponent`, `DoqPlaygroundEvent`, `DoqPlaygroundSegment`, `DoqRichSegment`, `DoqSearchComponent`, `DoqTab`, `DoqTabsComponent`, `DoqVersionSwitcherComponent`, `PagefindFragment`, `appendDoqEvent`, `assertDoqSlugNotReserved`, `createLatestGate`, `doqCanonicalUrl`, `doqPrerenderRoute`, `doqVersionLinks`, `excerptSegments`, `formatDoqEventPayload`, `getDoqVersions`, `initialDoqValues`, `joinDoqPath`, `mapPagefindFragment`, `normalizeContentDirectory`, `normalizeDoqDocument`, `normalizeDoqSearchConfig`, `normalizeDoqVersioning`, `normalizeSearchResultUrl`, `parseDoqContent`, `parseDoqControlText`, `parseDoqDocument`, `sortDoqDocuments`, `splitDoqInlineDemos`, `validateDoqPlaygrounds`.
 
 ## Configuration and routing
 
@@ -64,7 +64,7 @@ Every export of the browser entries is classified in `packages/doq/public-api.st
 | `DoqDocsComponent`, `DoqIndexComponent` | Internal; use them through `doqRoutes()`, which is stable |
 | `DoqShellComponent` | Stable, optional. Renders a plain container when Doqs owns the `main` landmark; `[mainLandmark]` overrides it |
 | `DoqPlaygroundComponent` | Internal; rendered for `::playground[id]` |
-| `DoqTabsComponent`, `DoqVersionSwitcherComponent` | Internal building blocks |
+| `DoqSearchComponent`, `DoqTabsComponent`, `DoqVersionSwitcherComponent` | Internal building blocks |
 
 ## Node-only entry points
 
@@ -72,7 +72,7 @@ Never import these in browser code.
 
 | Import | Exports |
 | --- | --- |
-| `@doqs/analog/vite` | `doqDeterministicMarkdown(options?)`, `doqSequentialBuilds()` |
+| `@doqs/analog/vite` | `doqDeterministicMarkdown(options?)`, `doqContentImages()` (0.18), `doqSequentialBuilds()` |
 | `@doqs/analog/search-index` | `indexDoqSearch` |
 | `@doqs/analog/api-reference` | `generateApiReference`, `checkApiReference`, `buildApiReference`, `DoqApiError` |
 | `@doqs/analog/content` (0.10) | `generateContent`, `checkContent`, `buildContent`, `loadContentConfig`, `formatDiagnostic`, `doqContent`, `DoqContentError`, `EXIT_CODES`, `CONFIG_FILE`, and their option and result types (reference: [Content tooling API](/docs/reference/content-api)) |

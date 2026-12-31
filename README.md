@@ -11,8 +11,8 @@ SSR/SSG, sidebar, table of contents, optional static search and live Angular com
 <br />
 
 [![npm](https://img.shields.io/npm/v/@doqs/analog?style=for-the-badge&logo=npm&logoColor=white&label=%40doqs%2Fanalog&color=B83410)](https://www.npmjs.com/package/@doqs/analog)
-[![Angular 21+](https://img.shields.io/badge/Angular-21%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev)
-[![Analog.js](https://img.shields.io/badge/Analog.js-2.9-FF6B35?style=for-the-badge)](https://analogjs.org)
+[![Angular 21 and 22](https://img.shields.io/badge/Angular-21%20%7C%2022-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev)
+[![Analog.js 2.9 and 3](https://img.shields.io/badge/Analog.js-2.9%20%7C%203-FF6B35?style=for-the-badge)](https://analogjs.org)
 [![CI](https://img.shields.io/github/actions/workflow/status/Andersseen/doqs/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI&branch=main)](https://github.com/Andersseen/doqs/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-22C55E?style=for-the-badge)](./LICENSE)
 

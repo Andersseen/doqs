@@ -3,7 +3,7 @@ import { checkSite, pageProblems, sitemapLocations } from './site-check/lib.ts';
 
 const origin = 'https://x.test';
 const head = (route: string, title: string, extra = '') =>
-  `<head><title>${title}</title><meta name="description" content="d"><meta property="og:title" content="${title}"><meta property="og:description" content="d"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="d"><meta name="twitter:card" content="summary"><meta property="og:url" content="${origin}${route}"><meta property="og:image" content="${origin}/og.png"><meta name="twitter:image" content="${origin}/og.png"><link rel="canonical" href="${origin}${route}">${extra}</head>`;
+  `<head><title>${title}</title><meta name="description" content="d"><meta property="og:title" content="${title}"><meta property="og:description" content="d"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="d"><meta name="twitter:card" content="summary"><meta property="og:url" content="${origin}${route}"><meta property="og:image" content="${origin}/og.png"><meta name="twitter:image" content="${origin}/og.png"><link rel="canonical" href="${origin}${route}"><script type="application/ld+json">{"url":"${origin}${route}"}</script>${extra}</head>`;
 
 describe('UNIT-251 official website expectations', () => {
   it('accepts a complete page and names stale social text, duplicates and a preview claiming a canonical', () => {
@@ -13,6 +13,18 @@ describe('UNIT-251 official website expectations', () => {
     const twice = head('/docs', 'Docs', `<link rel="canonical" href="${origin}/">`);
     expect(pageProblems('/docs', twice, false, origin).join()).toMatch(/canonical must be exactly/);
     expect(pageProblems('/docs', head('/docs', 'Docs'), true, undefined).join()).toMatch(/noindex.*no canonical/s);
+  });
+
+  it('asks for one readable block of structured data about the page', () => {
+    const page = head('/docs', 'Docs');
+    for (const wrong of [
+      page.replace(/<script[\s\S]*<\/script>/, ''),
+      page.replace('{"url"', '{"url'),
+      page.replace(`{"url":"${origin}/docs"`, `{"url":"${origin}/"`),
+    ])
+      expect(pageProblems('/docs', wrong, false, origin).join()).toMatch(
+        /structured data about https:\/\/x\.test\/docs/,
+      );
   });
 
   it('reads only a well-formed urlset', () => {
@@ -35,6 +47,9 @@ describe('UNIT-251 official website expectations', () => {
     });
     expect(result.problems).toContain('/docs/doqs-missing-page-49374: expected 404, got 200');
     expect(result.problems).toContain('/sitemap.xml: 200 text/html');
+    expect(result.problems).toContain('/llms.txt: 200 text/html');
+    expect(result.problems).toContain(`${origin}/og.png: expected 200 image/png, got 200 text/html`);
+    expect(result.problems.join()).toMatch(/shares its social image/);
   });
 });
 

@@ -16,7 +16,6 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { analog3Dependencies, analog3Pin, analogPin, angular22Range } from './analog-pin.ts';
-import { quickstartFiles } from '../apps/site/src/lib/quickstart.ts';
 import { buildAot } from './aot-guard.ts';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -270,7 +269,8 @@ export default defineConfig({
       ${highlighterLine}
       ${hostPrerender}
     })${separatePlugins},
-    doqDeterministicMarkdown(),${sequentialImports.length ? '\n    doqSequentialBuilds(),' : ''}
+    doqDeterministicMarkdown(),
+    doqContentImages(),${sequentialImports.length ? '\n    doqSequentialBuilds(),' : ''}
   ],
 });
 `;
@@ -310,6 +310,13 @@ await write('src/content/docs/own-button.md', ownButton);
 await write('src/content/docs/guías/instalación.md', '---\ntitle: Instalación\n---\n\n[Guía](./año.md)\n');
 await write(`src/content/docs/guías/${'año'.normalize('NFD')}.md`, '---\ntitle: Año\n---\n\nHola.\n');
 await write('src/content/docs/quick.md', '---\ntitle: Guía rápida\nslug: guía-rápida\ngroup: guías\n---\n\nHola.\n');
+// An image next to its page, links without an extension, an order in quotes and a number as slug.
+await cp(resolve(repo, 'apps/site/public/favicon.svg'), resolve(outDir, 'src/content/docs/guías/mark.svg'));
+await write(
+  'src/content/docs/guías/picture.md',
+  '---\ntitle: Picture\norder: "1"\n---\n\n![Mark](./mark.svg)\n\n[Install](./instalación) and [numbers](../2027)\n',
+);
+await write('src/content/docs/numeric-slug.md', '---\ntitle: Numeric slug\nslug: 2027\n---\n\nHola.\n');
 await write(
   'src/app/own-button-demo.ts',
   `import { Component, signal } from '@angular/core';
@@ -333,17 +340,21 @@ assert.match(rejected.stdout + rejected.stderr, /Doq: "title" must be text in sr
 await rm(resolve(outDir, 'src/content/docs/broken.md'));
 await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
 
-// 9. What someone copies from the documentation and the landing page builds as written, and so does what `init` printed with
+await write('src/content/docs/broken.md', '---\norder: 1\ntitle: @acme/ui: first steps\n---\n\nBroken.\n');
+const unreadable = run('pnpm', ['build'], null);
+assert.notEqual(unreadable.status, 0, 'invalid YAML must fail the build');
+assert.match(unreadable.stdout + unreadable.stderr, /src\/content\/docs\/broken\.md:3: .* needs quotes/);
+assert.equal(json(['doctor'], 1).findings.find((item: any) => item.id === 'content.yaml')?.status, 'FAIL');
+await rm(resolve(outDir, 'src/content/docs/broken.md'));
+await rm(resolve(outDir, 'dist'), { recursive: true, force: true });
+
+// 9. What someone copies from the documentation builds as written, and so does what `init` printed with
 // its imports in any position: with Analog 3 the build used to stop when Doqs came before Angular's plugin.
 if (mode === 'embedded') {
   const variants: { name: string; files: Record<string, string> }[] = [
     { name: 'the Analog configuration guide', files: await guideFiles(analog3 ? 'Analog 3' : 'Analog 2.9') },
   ];
   if (analog3) {
-    variants.push({
-      name: 'the landing page',
-      files: Object.fromEntries(quickstartFiles.map((f) => [f.file, f.code])),
-    });
     const importLines = vite.split('\n').filter((line) => line.startsWith('import '));
     const doqsLines = importLines.filter((line) => /@doqs\/analog|doq\.paths/.test(line));
     const hostLines = importLines.filter((line) => !doqsLines.includes(line));
